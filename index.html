@@ -239,33 +239,23 @@
     body[data-theme="light"] .theme-icon-sun { display: none; }
     body[data-theme="dark"] .theme-icon-moon { display: none; }
 
-    /* 中央トランスポート */
-    .transport-stage {
+    /* 中央1ボタンステージ */
+    .center-stage {
       position: relative;
       z-index: 5;
+      width: 240px;
+      height: 240px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 24px;
       margin: auto 0;
-      width: 100%;
-      max-width: 360px;
-    }
-
-    .pad-wrap {
-      position: relative;
-      width: 150px;
-      height: 150px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
     .ring-svg {
       position: absolute;
-      inset: -8px;
-      width: 166px;
-      height: 166px;
+      inset: 0;
+      width: 240px;
+      height: 240px;
       transform: rotate(-90deg);
       pointer-events: none;
     }
@@ -273,22 +263,22 @@
     .ring-track {
       fill: none;
       stroke: var(--glass-border);
-      stroke-width: 4.5;
+      stroke-width: 5;
     }
 
     .ring-progress {
       fill: none;
       stroke: var(--err);
-      stroke-width: 4.5;
+      stroke-width: 5;
       stroke-linecap: round;
-      stroke-dasharray: 490.1;
-      stroke-dashoffset: 490.1;
+      stroke-dasharray: 691.15;
+      stroke-dashoffset: 691.15;
       transition: stroke-dashoffset 0.08s linear;
     }
 
     .play-ripple {
       position: absolute;
-      inset: 0;
+      inset: 22px;
       border-radius: 50%;
       border: 2px solid var(--live);
       opacity: 0;
@@ -301,19 +291,19 @@
 
     @keyframes rippleOut {
       0% {
-        transform: scale(0.94);
+        transform: scale(0.96);
         opacity: 0.72;
       }
       100% {
-        transform: scale(1.32);
+        transform: scale(1.36);
         opacity: 0;
       }
     }
 
-    .circle-btn {
+    .main-btn {
       position: relative;
-      width: 136px;
-      height: 136px;
+      width: 196px;
+      height: 196px;
       border-radius: 50%;
       background: var(--glass-pane-bg);
       -webkit-backdrop-filter: blur(24px) saturate(165%);
@@ -325,56 +315,52 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
       z-index: 2;
     }
 
-    .circle-btn:hover:not(:disabled) {
+    .main-btn:hover {
       background: var(--glass-pill-hover);
     }
 
-    .circle-btn:active:not(:disabled) {
-      transform: scale(0.93);
+    .main-btn:active {
+      transform: scale(0.94);
     }
 
-    .circle-btn:disabled {
-      opacity: 0.35;
-      cursor: default;
-      box-shadow: none;
-    }
-
-    .circle-btn svg {
-      width: 42px;
-      height: 42px;
+    .main-btn svg {
+      width: 60px;
+      height: 60px;
       pointer-events: none;
+      transition: transform 0.15s ease, fill 0.2s ease;
     }
 
-    .btn-rec svg {
+    /* 状態別の色・アイコン演出 */
+    .main-btn.state-empty svg {
       fill: var(--err);
     }
 
-    .btn-rec.active {
+    .main-btn.state-recording {
       background: var(--err);
       border-color: var(--err);
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 10px 28px rgba(255, 59, 48, 0.32);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 12px 32px rgba(255, 59, 48, 0.35);
     }
 
-    .btn-rec.active svg {
+    .main-btn.state-recording svg {
       fill: #ffffff;
     }
 
-    .btn-play svg {
+    .main-btn.state-ready svg {
       fill: var(--text);
-      transform: translateX(2px);
+      transform: translateX(3px);
     }
 
-    .btn-play.active {
+    .main-btn.state-playing {
       background: var(--live);
       border-color: var(--live);
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 10px 28px rgba(40, 205, 65, 0.30);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 12px 32px rgba(40, 205, 65, 0.32);
     }
 
-    .btn-play.active svg {
+    .main-btn.state-playing svg {
       fill: #ffffff;
       transform: none;
     }
@@ -463,7 +449,7 @@
     .bottom-controls {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       width: 100%;
     }
 
@@ -515,7 +501,7 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
     }
 
-    .trash-btn {
+    .action-pill-btn {
       width: 46px;
       height: 46px;
       color: var(--text-secondary);
@@ -527,22 +513,34 @@
       transition: transform 0.1s ease, opacity 0.2s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
     }
 
-    .trash-btn:hover:not(:disabled) {
+    .action-pill-btn:hover:not(:disabled) {
       background: var(--glass-pill-hover);
+    }
+
+    .action-pill-btn:active:not(:disabled) {
+      transform: scale(0.93);
+    }
+
+    .action-pill-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .new-rec-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: var(--err);
+    }
+
+    .trash-btn:hover:not(:disabled) {
       color: var(--err);
     }
 
     .trash-btn:active:not(:disabled) {
-      transform: scale(0.93);
       background: var(--err-soft);
       color: var(--err);
       border-color: var(--err-border);
-    }
-
-    .trash-btn:disabled {
-      opacity: 0.3;
-      cursor: default;
-      box-shadow: none;
     }
 
     .trash-btn svg {
@@ -630,30 +628,18 @@
     </div>
   </header>
 
-  <!-- 中央トランスポート -->
-  <main class="transport-stage">
-    <!-- 録音ボタン -->
-    <div class="pad-wrap" id="recWrap">
-      <svg class="ring-svg" viewBox="0 0 166 166">
-        <circle class="ring-track" cx="83" cy="83" r="78"></circle>
-        <circle class="ring-progress" id="progressBar" cx="83" cy="83" r="78"></circle>
+  <!-- 中央1ボタン -->
+  <main class="center-stage" id="centerStage">
+    <svg class="ring-svg" viewBox="0 0 240 240">
+      <circle class="ring-track" cx="120" cy="120" r="110"></circle>
+      <circle class="ring-progress" id="progressBar" cx="120" cy="120" r="110"></circle>
+    </svg>
+    <div class="play-ripple"></div>
+    <button class="main-btn state-empty" id="mainButton" aria-label="Record or Play">
+      <svg id="mainIcon" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8"></circle>
       </svg>
-      <button class="circle-btn btn-rec" id="recButton" aria-label="Record">
-        <svg id="recIcon" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="8"></circle>
-        </svg>
-      </button>
-    </div>
-
-    <!-- 再生ボタン -->
-    <div class="pad-wrap" id="playWrap">
-      <div class="play-ripple"></div>
-      <button class="circle-btn btn-play" id="playButton" disabled aria-label="Play">
-        <svg id="playIcon" viewBox="0 0 24 24">
-          <polygon points="7,5 19,12 7,19"></polygon>
-        </svg>
-      </button>
-    </div>
+    </button>
   </main>
 
   <!-- 5スロット履歴 & ボリューム -->
@@ -672,7 +658,15 @@
         <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.05" value="1.0" aria-label="Volume">
       </div>
 
-      <button class="trash-btn glass-pill" id="trashButton" disabled aria-label="Delete">
+      <!-- 新規録音（次の音を追加） -->
+      <button class="action-pill-btn new-rec-btn glass-pill" id="newRecButton" aria-label="New Recording">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8"></circle>
+        </svg>
+      </button>
+
+      <!-- 削除 -->
+      <button class="action-pill-btn trash-btn glass-pill" id="trashButton" disabled aria-label="Delete">
         <svg viewBox="0 0 24 24" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="3 6 5 6 21 6"></polyline>
           <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -700,7 +694,7 @@
     const MAX_SLOTS = 5;
     const MAX_RECORD_SECONDS = 10;
     const MIN_RECORD_SECONDS = 0.35;
-    const CIRCUMFERENCE = 2 * Math.PI * 78; // 490.09
+    const CIRCUMFERENCE = 2 * Math.PI * 110; // 691.15
 
     let slots = new Array(MAX_SLOTS).fill(null);
     let selectedIndex = 0;
@@ -720,14 +714,13 @@
     const statusPill = document.getElementById('statusPill');
     const timerReadout = document.getElementById('timerReadout');
     const themeBtn = document.getElementById('themeBtn');
-    const playWrap = document.getElementById('playWrap');
-    const recButton = document.getElementById('recButton');
-    const playButton = document.getElementById('playButton');
-    const recIcon = document.getElementById('recIcon');
-    const playIcon = document.getElementById('playIcon');
+    const centerStage = document.getElementById('centerStage');
+    const mainButton = document.getElementById('mainButton');
+    const mainIcon = document.getElementById('mainIcon');
     const progressBar = document.getElementById('progressBar');
     const slotsRow = document.getElementById('slotsRow');
     const volumeSlider = document.getElementById('volumeSlider');
+    const newRecButton = document.getElementById('newRecButton');
     const trashButton = document.getElementById('trashButton');
     const modal = document.getElementById('modal');
     const modalText = document.getElementById('modalText');
@@ -743,7 +736,6 @@
       pause: '<rect x="6" y="5" width="4" height="14" rx="1.4"></rect><rect x="14" y="5" width="4" height="14" rx="1.4"></rect>'
     };
 
-    // テーマ切替（lyt-timer 共通仕様）
     themeBtn.addEventListener('click', () => {
       const next = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       document.body.setAttribute('data-theme', next);
@@ -844,7 +836,8 @@
       }
     });
 
-    recButton.addEventListener('click', (e) => {
+    // 中央の1ボタン：状態に応じて録音／停止／再生／停止を自動判定
+    mainButton.addEventListener('click', (e) => {
       e.preventDefault();
       initAudioContext();
       requestWakeLock();
@@ -853,26 +846,27 @@
         const elapsed = (Date.now() - recordStartTime) / 1000;
         if (elapsed < MIN_RECORD_SECONDS) return;
         stopRecording();
-      } else {
-        if (isPlaying) {
-          stopLoopPlayback();
-        }
+      } else if (!slots[selectedIndex]) {
         startRecording();
+      } else if (isPlaying) {
+        stopLoopPlayback();
+      } else {
+        startLoopPlayback();
       }
     });
 
-    playButton.addEventListener('click', (e) => {
+    // 新規録音サブボタン（既存音があっても次の空きスロットへ新規録音を開始）
+    newRecButton.addEventListener('click', (e) => {
       e.preventDefault();
-      if (!slots[selectedIndex] || isRecording) return;
+      if (isRecording) return;
 
       initAudioContext();
       requestWakeLock();
 
       if (isPlaying) {
         stopLoopPlayback();
-      } else {
-        startLoopPlayback();
       }
+      startRecording();
     });
 
     trashButton.addEventListener('click', (e) => {
@@ -977,16 +971,14 @@
     }
 
     async function processRecordedAudio(blob) {
+      let recordedSuccessfully = false;
       try {
         initAudioContext();
         const arrayBuffer = await blob.arrayBuffer();
         let buffer = await audioContext.decodeAudioData(arrayBuffer);
 
-        // 先にノーマライズして小さな音でも無音判定を正確にする
         normalizeAudio(buffer);
-        // 開始・終了の空白（無音・パディング）を自動トリミング
         buffer = trimSilence(buffer);
-        // 継ぎ目のクリックノイズ防止マイクロフェード
         applyMicroFade(buffer);
 
         let targetIndex = selectedIndex;
@@ -1006,6 +998,7 @@
           duration: buffer.duration
         };
         selectedIndex = targetIndex;
+        recordedSuccessfully = true;
 
       } catch (err) {
         console.error('デコードエラー:', err);
@@ -1013,7 +1006,12 @@
       } finally {
         isRecording = false;
         progressBar.style.strokeDashoffset = CIRCUMFERENCE;
-        updateUI();
+        if (recordedSuccessfully) {
+          // 録音終了後、即座にループ再生を開始
+          startLoopPlayback();
+        } else {
+          updateUI();
+        }
       }
     }
 
@@ -1038,12 +1036,10 @@
       }
     }
 
-    // 先頭と末尾の無音（エンコードパディングや操作前後の空白）を自動カット
     function trimSilence(buffer) {
       const sampleRate = buffer.sampleRate;
       const numChannels = buffer.numberOfChannels;
       const length = buffer.length;
-      // ノーマライズ後の波形に対して約 -34dB 相当のしきい値
       const threshold = 0.02;
 
       let startSample = length;
@@ -1065,19 +1061,16 @@
         }
       }
 
-      // 全体が無音だった場合は元のバッファをそのまま返す
       if (startSample >= endSample) {
         return buffer;
       }
 
-      // 音の立ち上がりと余韻が不自然に切れないよう最小限のマージンを残す
-      const preMargin = Math.floor(sampleRate * 0.010);  // 先頭10ms
-      const postMargin = Math.floor(sampleRate * 0.015); // 末尾15ms
+      const preMargin = Math.floor(sampleRate * 0.010);
+      const postMargin = Math.floor(sampleRate * 0.015);
       const trimStart = Math.max(0, startSample - preMargin);
       const trimEnd = Math.min(length, endSample + postMargin);
       const trimmedLength = trimEnd - trimStart;
 
-      // 極端に短くなりすぎる場合は元データを維持
       if (trimmedLength < Math.floor(sampleRate * 0.15)) {
         return buffer;
       }
@@ -1151,14 +1144,24 @@
       if (isRecording) statusPill.classList.add('is-rec');
       else if (isPlaying) statusPill.classList.add('is-play');
 
-      recButton.classList.toggle('active', isRecording);
-      recIcon.innerHTML = isRecording ? SVG_PATHS.stop : SVG_PATHS.rec;
+      mainButton.className = 'main-btn';
+      centerStage.classList.toggle('is-playing', isPlaying);
 
-      playButton.disabled = isRecording || !currentItem;
-      playButton.classList.toggle('active', isPlaying);
-      playWrap.classList.toggle('is-playing', isPlaying);
-      playIcon.innerHTML = isPlaying ? SVG_PATHS.stop : SVG_PATHS.play;
+      if (isRecording) {
+        mainButton.classList.add('state-recording');
+        mainIcon.innerHTML = SVG_PATHS.stop;
+      } else if (!currentItem) {
+        mainButton.classList.add('state-empty');
+        mainIcon.innerHTML = SVG_PATHS.rec;
+      } else if (isPlaying) {
+        mainButton.classList.add('state-playing');
+        mainIcon.innerHTML = SVG_PATHS.stop;
+      } else {
+        mainButton.classList.add('state-ready');
+        mainIcon.innerHTML = SVG_PATHS.play;
+      }
 
+      newRecButton.disabled = isRecording;
       trashButton.disabled = isRecording || !currentItem;
 
       if (!isRecording) {
