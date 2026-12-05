@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>おとループ</title>
+  <title>LOOP</title>
   <style>
     :root {
-      --bg-color: #f7f9fc;
-      --card-bg: #ffffff;
-      --text-main: #1e293b;
-      --text-sub: #64748b;
-      --border-color: #e2e8f0;
-      --record-color: #ef4444;
-      --record-gradient: linear-gradient(135deg, #f87171, #dc2626);
-      --play-color: #059669;
-      --play-gradient: linear-gradient(135deg, #34d399, #059669);
-      --accent: #2563eb;
+      --bg-color: #f3f4f6;
+      --surface: #ffffff;
+      --surface-muted: #e5e7eb;
+      --ink: #111827;
+      --ink-muted: #9ca3af;
+      --border: #d1d5db;
+      --rec-color: #ef4444;
+      --rec-glow: rgba(239, 68, 68, 0.25);
+      --play-color: #10b981;
+      --play-glow: rgba(16, 185, 129, 0.25);
     }
 
     * {
@@ -31,290 +31,387 @@
 
     body {
       background-color: var(--bg-color);
-      color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", Meiryo, sans-serif;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
       min-height: 100vh;
       min-height: -webkit-fill-available;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 20px 20px 24px;
+      padding: 24px 20px 28px;
       touch-action: manipulation;
       overflow: hidden;
     }
 
-    header {
+    /* トップバー：インジケーターとタイム表示のみ */
+    .top-bar {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background-color 0.2s, box-shadow 0.2s;
+    }
+
+    .led.rec {
+      background: var(--rec-color);
+      box-shadow: 0 0 10px var(--rec-color);
+      animation: pulseLed 0.7s infinite alternate;
+    }
+
+    .led.play {
+      background: var(--play-color);
+      box-shadow: 0 0 10px var(--play-color);
+    }
+
+    @keyframes pulseLed {
+      from { opacity: 0.35; }
+      to { opacity: 1; }
+    }
+
+    .timer-readout {
+      font-variant-numeric: tabular-nums;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      min-width: 82px;
       text-align: center;
-      margin-top: 6px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
     }
 
-    .title {
-      font-size: 26px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      color: #0f172a;
-    }
-
-    .subtitle {
-      font-size: 13px;
-      color: var(--text-sub);
-      margin-top: 4px;
-      font-weight: 500;
-    }
-
-    /* メイン表示領域 */
-    .stage {
-      position: relative;
-      width: 270px;
-      height: 270px;
+    /* メインコントロール：録音・再生の2ボタン */
+    .transport-stage {
       display: flex;
       align-items: center;
       justify-content: center;
+      gap: 24px;
       margin: auto 0;
-    }
-
-    .ripple-ring {
-      position: absolute;
-      top: 0;
-      left: 0;
       width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      pointer-events: none;
-      opacity: 0;
-      box-sizing: border-box;
+      max-width: 360px;
     }
 
-    .recording .ripple-ring {
-      border: 3px solid var(--record-color);
-      animation: ripplePulse 1.2s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
+    .pad-wrap {
+      position: relative;
+      width: 148px;
+      height: 148px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .playing .ripple-ring {
-      border: 3px solid var(--play-color);
-      animation: ripplePulse 1.6s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
-    }
-
-    @keyframes ripplePulse {
-      0% {
-        transform: scale(0.85);
-        opacity: 0.8;
-      }
-      100% {
-        transform: scale(1.35);
-        opacity: 0;
-      }
-    }
-
-    .progress-svg {
+    .ring-svg {
       position: absolute;
-      top: -10px;
-      left: -10px;
-      width: 290px;
-      height: 290px;
+      inset: -8px;
+      width: 164px;
+      height: 164px;
       transform: rotate(-90deg);
       pointer-events: none;
     }
 
-    .progress-track {
+    .ring-track {
       fill: none;
-      stroke: #e2e8f0;
-      stroke-width: 8;
+      stroke: rgba(0, 0, 0, 0.06);
+      stroke-width: 5;
     }
 
-    .progress-bar {
+    .ring-progress {
       fill: none;
-      stroke: var(--record-color);
-      stroke-width: 8;
+      stroke: var(--rec-color);
+      stroke-width: 5;
       stroke-linecap: round;
-      stroke-dasharray: 848.2;
-      stroke-dashoffset: 848.2;
-      transition: stroke-dashoffset 0.1s linear;
+      stroke-dasharray: 483.8;
+      stroke-dashoffset: 483.8;
+      transition: stroke-dashoffset 0.08s linear;
     }
 
-    /* メイン操作ボタン */
-    .main-button {
-      position: relative;
-      width: 210px;
-      height: 210px;
+    /* 再生中の波紋 */
+    .play-ripple {
+      position: absolute;
+      inset: 0;
       border-radius: 50%;
-      border: none;
-      outline: none;
+      border: 2px solid var(--play-color);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .is-playing .play-ripple {
+      animation: rippleOut 1.6s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
+    }
+
+    @keyframes rippleOut {
+      0% {
+        transform: scale(0.95);
+        opacity: 0.7;
+      }
+      100% {
+        transform: scale(1.32);
+        opacity: 0;
+      }
+    }
+
+    .circle-btn {
+      position: relative;
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
       cursor: pointer;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.06);
-      transition: transform 0.1s ease, box-shadow 0.2s ease;
-      z-index: 10;
-      pointer-events: auto;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.04);
+      transition: transform 0.1s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      z-index: 2;
     }
 
-    .main-button:active {
+    .circle-btn:active:not(:disabled) {
       transform: scale(0.93);
     }
 
-    .btn-record-ready {
-      background: var(--record-gradient);
-      color: #ffffff;
+    .circle-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+      box-shadow: none;
     }
 
-    .btn-recording {
-      background: linear-gradient(135deg, #ef4444, #b91c1c);
-      color: #ffffff;
-      animation: recordGlow 1.2s ease-in-out infinite alternate;
-    }
-
-    @keyframes recordGlow {
-      from { box-shadow: 0 8px 24px rgba(239, 68, 68, 0.35); }
-      to { box-shadow: 0 16px 48px rgba(239, 68, 68, 0.7); }
-    }
-
-    .btn-play-ready {
-      background: var(--play-gradient);
-      color: #ffffff;
-    }
-
-    .btn-playing {
-      background: linear-gradient(135deg, #10b981, #047857);
-      color: #ffffff;
-      animation: playGlow 1.4s ease-in-out infinite alternate;
-    }
-
-    @keyframes playGlow {
-      from { box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35); }
-      to { box-shadow: 0 16px 48px rgba(16, 185, 129, 0.7); }
-    }
-
-    .button-icon {
-      width: 58px;
-      height: 58px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 6px;
+    .circle-btn svg {
+      width: 44px;
+      height: 44px;
       pointer-events: none;
     }
 
-    .button-icon svg {
+    /* 録音ボタンのアイコン・アクティブ状態 */
+    .btn-rec svg {
+      fill: var(--rec-color);
+    }
+
+    .btn-rec.active {
+      background: var(--rec-color);
+      border-color: var(--rec-color);
+      color: #ffffff;
+      box-shadow: 0 12px 28px var(--rec-glow);
+    }
+
+    .btn-rec.active svg {
+      fill: #ffffff;
+    }
+
+    /* 再生ボタンのアイコン・アクティブ状態 */
+    .btn-play svg {
+      fill: var(--ink);
+      transform: translateX(2px);
+    }
+
+    .btn-play.active {
+      background: var(--play-color);
+      border-color: var(--play-color);
+      color: #ffffff;
+      box-shadow: 0 12px 28px var(--play-glow);
+    }
+
+    .btn-play.active svg {
+      fill: #ffffff;
+      transform: none;
+    }
+
+    /* 履歴セクション（5スロット + 削除アイコン） */
+    .history-section {
       width: 100%;
-      height: 100%;
-      fill: currentColor;
-    }
-
-    .button-label {
-      font-size: 23px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      pointer-events: none;
-    }
-
-    .button-sublabel {
-      font-size: 12px;
-      opacity: 0.9;
-      margin-top: 4px;
-      font-weight: 600;
-      pointer-events: none;
-    }
-
-    .status-area {
-      text-align: center;
-      min-height: 52px;
+      max-width: 360px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      gap: 16px;
     }
 
-    .status-text {
-      font-size: 19px;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .status-detail {
-      font-size: 13px;
-      color: var(--text-sub);
-      margin-top: 4px;
-    }
-
-    .footer-actions {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      width: 100%;
-      max-width: 320px;
-    }
-
-    .sub-button {
-      background: #ffffff;
-      border: 1px solid var(--border-color);
-      color: var(--text-main);
-      padding: 12px 24px;
-      border-radius: 9999px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    .slots-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
       gap: 8px;
+      width: 100%;
+    }
+
+    .slot-btn {
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      border: 1.5px dashed var(--border);
+      background: transparent;
+      color: var(--ink-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      position: relative;
+    }
+
+    .slot-btn.has-audio {
+      border-style: solid;
+      border-color: var(--border);
+      background: var(--surface);
+      color: var(--ink);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-      transition: background-color 0.15s, transform 0.1s, box-shadow 0.15s;
     }
 
-    .sub-button:active {
-      background: #f1f5f9;
-      transform: scale(0.97);
+    .slot-btn.selected {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: #ffffff;
+      box-shadow: 0 6px 14px rgba(17, 24, 39, 0.18);
     }
 
-    .sub-button.hidden {
-      display: none;
+    .slot-btn.selected.playing-slot {
+      border-color: var(--play-color);
+      background: var(--play-color);
+      box-shadow: 0 6px 14px var(--play-glow);
+    }
+
+    .slot-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .slot-num {
+      font-size: 16px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .slot-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.25;
+    }
+
+    .slot-btn.has-audio .slot-dot {
+      opacity: 0.8;
+    }
+
+    /* ボトムコントロール（音量 + 削除アイコン） */
+    .bottom-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
     }
 
     .volume-box {
-      width: 100%;
+      flex: 1;
       display: flex;
       align-items: center;
       gap: 12px;
-      background: #ffffff;
-      border: 1px solid var(--border-color);
-      padding: 10px 16px;
-      border-radius: 14px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
     }
 
-    .volume-label {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-sub);
-      white-space: nowrap;
+    .volume-icon {
+      width: 20px;
+      height: 20px;
+      color: var(--ink);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .volume-icon svg {
+      width: 100%;
+      height: 100%;
+      stroke: currentColor;
+      fill: none;
     }
 
     .volume-slider {
       flex: 1;
-      accent-color: var(--accent);
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--surface-muted);
+      outline: none;
       cursor: pointer;
-      height: 6px;
     }
 
-    .notice-text {
-      font-size: 11px;
-      color: #94a3b8;
-      text-align: center;
-      line-height: 1.4;
-      margin-top: 2px;
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
     }
 
+    .trash-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.1s ease, opacity 0.2s ease, background-color 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .trash-btn:active:not(:disabled) {
+      transform: scale(0.93);
+      background: #fee2e2;
+      color: var(--rec-color);
+      border-color: #fecaca;
+    }
+
+    .trash-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .trash-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+    }
+
+    /* 最小限のエラーモーダル */
     .modal {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.6);
+      background: rgba(17, 24, 39, 0.45);
       backdrop-filter: blur(4px);
       z-index: 100;
       align-items: center;
@@ -327,37 +424,41 @@
     }
 
     .modal-box {
-      background: #ffffff;
-      border: 1px solid var(--border-color);
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 20px;
       padding: 24px;
-      max-width: 320px;
+      max-width: 280px;
+      width: 100%;
       text-align: center;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
     }
 
-    .modal-title {
-      font-size: 18px;
-      font-weight: 700;
-      margin-bottom: 10px;
-      color: var(--text-main);
+    .modal-icon {
+      width: 40px;
+      height: 40px;
+      color: var(--rec-color);
     }
 
     .modal-text {
       font-size: 14px;
-      color: var(--text-sub);
+      font-weight: 600;
+      color: var(--ink);
       line-height: 1.5;
-      margin-bottom: 20px;
     }
 
     .modal-btn {
-      background: var(--accent);
+      background: var(--ink);
       color: #ffffff;
       border: none;
-      padding: 12px 20px;
+      padding: 10px 20px;
       border-radius: 10px;
-      font-size: 15px;
-      font-weight: 700;
+      font-size: 14px;
+      font-weight: 600;
       cursor: pointer;
       width: 100%;
     }
@@ -365,108 +466,170 @@
 </head>
 <body>
 
-  <header>
-    <div class="title">おとループ</div>
-    <div class="subtitle">おとを とって、みんなで ならそう</div>
+  <!-- トップバー -->
+  <header class="top-bar">
+    <div class="status-indicator">
+      <div class="led" id="led"></div>
+    </div>
+    <div class="timer-readout" id="timerReadout">0.0s</div>
   </header>
 
-  <!-- 中央ステージ -->
-  <div class="stage" id="stage">
-    <div class="ripple-ring"></div>
-
-    <!-- 録音プログレスリング -->
-    <svg class="progress-svg" viewBox="0 0 290 290">
-      <circle class="progress-track" cx="145" cy="145" r="135"></circle>
-      <circle class="progress-bar" id="progressBar" cx="145" cy="145" r="135"></circle>
-    </svg>
-
-    <!-- メイン操作ボタン -->
-    <button class="main-button btn-record-ready" id="mainButton">
-      <div class="button-icon" id="buttonIcon">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle></svg>
-      </div>
-      <div class="button-label" id="buttonLabel">おとをとる</div>
-      <div class="button-sublabel" id="buttonSubLabel">タップしてスタート</div>
-    </button>
-  </div>
-
-  <!-- 状態表示 -->
-  <div class="status-area">
-    <div class="status-text" id="statusText">ボタンをおしてね</div>
-    <div class="status-detail" id="statusDetail">すきなおとを まわりから さがそう</div>
-  </div>
-
-  <!-- 下部操作ボタン・音量 -->
-  <div class="footer-actions">
-    <!-- 再録音ボタン -->
-    <button class="sub-button hidden" id="reRecordButton">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+  <!-- 中央トランスポート（録音・再生の2ボタン） -->
+  <main class="transport-stage">
+    <!-- 録音ボタン -->
+    <div class="pad-wrap" id="recWrap">
+      <svg class="ring-svg" viewBox="0 0 164 164">
+        <circle class="ring-track" cx="82" cy="82" r="77"></circle>
+        <circle class="ring-progress" id="progressBar" cx="82" cy="82" r="77"></circle>
       </svg>
-      べつの おとを とる
-    </button>
-
-    <!-- 音量調整 -->
-    <div class="volume-box">
-      <span class="volume-label">おとのおおきさ</span>
-      <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.05" value="1.0">
+      <button class="circle-btn btn-rec" id="recButton" aria-label="Record">
+        <svg id="recIcon" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8"></circle>
+        </svg>
+      </button>
     </div>
 
-    <!-- 注意事項（iPhoneマナーモード等） -->
-    <div class="notice-text">
-      ※音が鳴らない・小さいときはiPhoneの消音モード（マナーモード）をオフにし、音量を上げてください。
+    <!-- 再生ボタン -->
+    <div class="pad-wrap" id="playWrap">
+      <div class="play-ripple"></div>
+      <button class="circle-btn btn-play" id="playButton" disabled aria-label="Play">
+        <svg id="playIcon" viewBox="0 0 24 24">
+          <polygon points="7,5 19,12 7,19"></polygon>
+        </svg>
+      </button>
     </div>
-  </div>
+  </main>
 
-  <!-- エラー案内モーダル -->
+  <!-- 5スロット履歴 & ボリューム -->
+  <section class="history-section">
+    <div class="slots-row" id="slotsRow">
+      <!-- JSで1〜5のスロットを生成 -->
+    </div>
+
+    <div class="bottom-controls">
+      <div class="volume-box">
+        <div class="volume-icon">
+          <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </div>
+        <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.05" value="1.0" aria-label="Volume">
+      </div>
+
+      <button class="trash-btn" id="trashButton" disabled aria-label="Delete">
+        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- マイクエラー等モーダル -->
   <div class="modal" id="modal">
     <div class="modal-box">
-      <div class="modal-title" id="modalTitle">マイクをつかいます</div>
-      <div class="modal-text" id="modalText">ブラウザの「マイクの使用を許可」をおしてください。</div>
-      <button class="modal-btn" id="modalClose">わかりました</button>
+      <svg class="modal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="1" y1="1" x2="23" y2="23"></line>
+        <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path>
+        <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
+        <line x1="12" y1="19" x2="12" y2="23"></line>
+        <line x1="8" y1="23" x2="16" y2="23"></line>
+      </svg>
+      <div class="modal-text" id="modalText">マイクの使用を許可してください</div>
+      <button class="modal-btn" id="modalClose">OK</button>
     </div>
   </div>
 
   <script>
-    let appState = 'IDLE';
-
+    const MAX_SLOTS = 5;
     const MAX_RECORD_SECONDS = 10;
+    const MIN_RECORD_SECONDS = 0.35;
+    const CIRCUMFERENCE = 2 * Math.PI * 77; // 483.8
+
+    // スロット配列（最大5件：各要素は null または { buffer, duration }）
+    let slots = new Array(MAX_SLOTS).fill(null);
+    let selectedIndex = 0;
+
+    let isRecording = false;
+    let isPlaying = false;
     let recordStartTime = 0;
     let recordTimer = null;
     let mediaRecorder = null;
     let recordedChunks = [];
     let currentStream = null;
     let audioContext = null;
-    let audioBuffer = null;
     let sourceNode = null;
     let gainNode = null;
     let wakeLock = null;
 
-    const stage = document.getElementById('stage');
-    const mainButton = document.getElementById('mainButton');
-    const buttonIcon = document.getElementById('buttonIcon');
-    const buttonLabel = document.getElementById('buttonLabel');
-    const buttonSubLabel = document.getElementById('buttonSubLabel');
-    const statusText = document.getElementById('statusText');
-    const statusDetail = document.getElementById('statusDetail');
+    // UI要素
+    const led = document.getElementById('led');
+    const timerReadout = document.getElementById('timerReadout');
+    const recWrap = document.getElementById('recWrap');
+    const playWrap = document.getElementById('playWrap');
+    const recButton = document.getElementById('recButton');
+    const playButton = document.getElementById('playButton');
+    const recIcon = document.getElementById('recIcon');
+    const playIcon = document.getElementById('playIcon');
     const progressBar = document.getElementById('progressBar');
-    const reRecordButton = document.getElementById('reRecordButton');
+    const slotsRow = document.getElementById('slotsRow');
     const volumeSlider = document.getElementById('volumeSlider');
+    const trashButton = document.getElementById('trashButton');
     const modal = document.getElementById('modal');
-    const modalTitle = document.getElementById('modalTitle');
     const modalText = document.getElementById('modalText');
     const modalClose = document.getElementById('modalClose');
 
-    const CIRCUMFERENCE = 2 * Math.PI * 135; // 848.23
     progressBar.style.strokeDasharray = CIRCUMFERENCE;
     progressBar.style.strokeDashoffset = CIRCUMFERENCE;
 
-    const ICONS = {
-      record: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle></svg>',
-      stopRecord: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>',
-      play: '<svg viewBox="0 0 24 24"><polygon points="7,5 19,12 7,19"></polygon></svg>',
-      pause: '<svg viewBox="0 0 24 24"><line x1="8" y1="5" x2="8" y2="19" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><line x1="16" y1="5" x2="16" y2="19" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>'
+    const SVG_PATHS = {
+      rec: '<circle cx="12" cy="12" r="8"></circle>',
+      stop: '<rect x="6" y="6" width="12" height="12" rx="2"></rect>',
+      play: '<polygon points="7,5 19,12 7,19"></polygon>',
+      pause: '<rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect>'
     };
+
+    // スロットUI生成
+    function renderSlots() {
+      slotsRow.innerHTML = '';
+      for (let i = 0; i < MAX_SLOTS; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'slot-btn';
+        if (slots[i]) btn.classList.add('has-audio');
+        if (i === selectedIndex) {
+          btn.classList.add('selected');
+          if (isPlaying) btn.classList.add('playing-slot');
+        }
+        btn.disabled = isRecording;
+        btn.innerHTML = `<span class="slot-num">${i + 1}</span><span class="slot-dot"></span>`;
+
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (isRecording) return;
+          selectSlot(i);
+        });
+
+        slotsRow.appendChild(btn);
+      }
+    }
+
+    function selectSlot(index) {
+      selectedIndex = index;
+      const item = slots[selectedIndex];
+
+      if (isPlaying) {
+        if (item) {
+          // 再生中に別の音ありスロットを選んだらシームレスに切り替え
+          startLoopPlayback();
+        } else {
+          // 空スロットを選んだら停止
+          stopLoopPlayback();
+        }
+      }
+      updateUI();
+    }
 
     async function requestWakeLock() {
       if ('wakeLock' in navigator) {
@@ -480,6 +643,14 @@
       if (wakeLock) {
         wakeLock.release().then(() => { wakeLock = null; }).catch(() => {});
       }
+    }
+
+    function setAudioSessionType(type) {
+      try {
+        if ('audioSession' in navigator) {
+          navigator.audioSession.type = type;
+        }
+      } catch (e) {}
     }
 
     function initAudioContext() {
@@ -502,6 +673,7 @@
     }
 
     function resetToSpeakerModeAsync() {
+      setAudioSessionType('playback');
       try {
         const audio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
         audio.play().then(() => {
@@ -517,37 +689,61 @@
       }
     });
 
-    mainButton.addEventListener('click', (e) => {
+    // 録音ボタン
+    recButton.addEventListener('click', (e) => {
       e.preventDefault();
       initAudioContext();
       requestWakeLock();
 
-      if (appState === 'IDLE') {
-        startRecording();
-      } else if (appState === 'RECORDING') {
+      if (isRecording) {
+        // 極短時間の誤タップガード
+        const elapsed = (Date.now() - recordStartTime) / 1000;
+        if (elapsed < MIN_RECORD_SECONDS) return;
         stopRecording();
-      } else if (appState === 'READY') {
-        startLoopPlayback();
-      } else if (appState === 'PLAYING') {
-        stopLoopPlayback();
+      } else {
+        if (isPlaying) {
+          stopLoopPlayback();
+        }
+        startRecording();
       }
     });
 
-    reRecordButton.addEventListener('click', (e) => {
+    // 再生・停止ボタン
+    playButton.addEventListener('click', (e) => {
       e.preventDefault();
-      if (appState === 'PLAYING') {
+      if (!slots[selectedIndex] || isRecording) return;
+
+      initAudioContext();
+      requestWakeLock();
+
+      if (isPlaying) {
+        stopLoopPlayback();
+      } else {
+        startLoopPlayback();
+      }
+    });
+
+    // 選択中スロットの削除ボタン
+    trashButton.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (isRecording || !slots[selectedIndex]) return;
+
+      if (isPlaying) {
         stopLoopPlayback();
       }
-      setUIState('IDLE');
+      slots[selectedIndex] = null;
+      updateUI();
     });
 
     modalClose.addEventListener('click', () => {
       modal.classList.remove('active');
     });
 
+    // 録音処理
     async function startRecording() {
-      setUIState('RECORDING');
-      statusText.textContent = 'マイクをつないでいます...';
+      isRecording = true;
+      setAudioSessionType('play-and-record');
+      updateUI();
 
       try {
         currentStream = await navigator.mediaDevices.getUserMedia({
@@ -595,21 +791,20 @@
 
       } catch (err) {
         console.error('マイクアクセス失敗:', err);
-        showModal('マイクがつかえません', 'マイクのきょかが ひつようです。ブラウザの設定でマイクをきょかしてください。');
-        setUIState('IDLE');
+        isRecording = false;
+        setAudioSessionType('playback');
+        updateUI();
+        showModal('マイクの使用を許可してください');
       }
     }
 
     function updateProgress() {
-      if (appState !== 'RECORDING') return;
+      if (!isRecording) return;
 
       const elapsed = (Date.now() - recordStartTime) / 1000;
       const progress = Math.min(elapsed / MAX_RECORD_SECONDS, 1);
-      const offset = CIRCUMFERENCE * (1 - progress);
-      progressBar.style.strokeDashoffset = offset;
-
-      const remaining = Math.max(0, Math.ceil(MAX_RECORD_SECONDS - elapsed));
-      statusText.textContent = `ろくおん中（のこり ${remaining} びょう）`;
+      progressBar.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+      timerReadout.textContent = `${elapsed.toFixed(1)}s`;
 
       if (elapsed >= MAX_RECORD_SECONDS) {
         stopRecording();
@@ -625,26 +820,52 @@
       }
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
         mediaRecorder.stop();
+      } else {
+        isRecording = false;
+        updateUI();
       }
     }
 
     async function processRecordedAudio(blob) {
-      statusText.textContent = 'おとを じゅんび中...';
-      statusDetail.textContent = 'すこしだけ まってね';
-
       try {
         initAudioContext();
         const arrayBuffer = await blob.arrayBuffer();
-        audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+        let buffer = await audioContext.decodeAudioData(arrayBuffer);
 
-        normalizeAudio(audioBuffer);
-        applyMicroFade(audioBuffer);
+        // 先頭のタップ音混入を抑えるため少し長めにフェードイン、末尾もフェードアウト
+        normalizeAudio(buffer);
+        applyMicroFade(buffer);
 
-        setUIState('READY');
+        // 保存先スロット決定：
+        // 1. 現在選択中のスロットが空ならそこへ保存
+        // 2. そうでなければ空いている最初のスロットへ保存
+        // 3. すべて埋まっていれば現在選択中のスロットへ上書き（または先頭を空けてシフト）
+        let targetIndex = selectedIndex;
+        if (slots[targetIndex] !== null) {
+          const emptyIdx = slots.findIndex(s => s === null);
+          if (emptyIdx !== -1) {
+            targetIndex = emptyIdx;
+          } else {
+            // 5件満杯の場合：先頭（最も古いスロット1）を捨ててシフトし、5番目に最新を入れる
+            slots.shift();
+            slots.push(null);
+            targetIndex = MAX_SLOTS - 1;
+          }
+        }
+
+        slots[targetIndex] = {
+          buffer: buffer,
+          duration: buffer.duration
+        };
+        selectedIndex = targetIndex;
+
       } catch (err) {
         console.error('デコードエラー:', err);
-        showModal('おとが うまくとれませんでした', 'もういちど ろくおんボタンを おしてください。');
-        setUIState('IDLE');
+        showModal('録音できませんでした。もう一度お試しください。');
+      } finally {
+        isRecording = false;
+        progressBar.style.strokeDashoffset = CIRCUMFERENCE;
+        updateUI();
       }
     }
 
@@ -671,25 +892,26 @@
 
     function applyMicroFade(buffer) {
       const sampleRate = buffer.sampleRate;
-      const fadeDuration = 0.005;
-      const fadeSamples = Math.floor(sampleRate * fadeDuration);
+      const fadeInSamples = Math.floor(sampleRate * 0.025); // 先頭25msでタップ音緩和
+      const fadeOutSamples = Math.floor(sampleRate * 0.008); // 末尾8msでクリックノイズ防止
 
       for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
         const data = buffer.getChannelData(channel);
         const length = data.length;
-        if (length <= fadeSamples * 2) continue;
+        if (length <= fadeInSamples + fadeOutSamples) continue;
 
-        for (let i = 0; i < fadeSamples; i++) {
-          data[i] *= (i / fadeSamples);
+        for (let i = 0; i < fadeInSamples; i++) {
+          data[i] *= (i / fadeInSamples);
         }
-        for (let i = 0; i < fadeSamples; i++) {
-          data[length - 1 - i] *= (i / fadeSamples);
+        for (let i = 0; i < fadeOutSamples; i++) {
+          data[length - 1 - i] *= (i / fadeOutSamples);
         }
       }
     }
 
     function startLoopPlayback() {
-      if (!audioBuffer) return;
+      const item = slots[selectedIndex];
+      if (!item) return;
 
       initAudioContext();
       resetToSpeakerModeAsync();
@@ -699,12 +921,13 @@
       }
 
       sourceNode = audioContext.createBufferSource();
-      sourceNode.buffer = audioBuffer;
+      sourceNode.buffer = item.buffer;
       sourceNode.loop = true;
       sourceNode.connect(gainNode);
 
       sourceNode.start(0);
-      setUIState('PLAYING');
+      isPlaying = true;
+      updateUI();
     }
 
     function stopLoopPlayback() {
@@ -715,65 +938,41 @@
         } catch (e) {}
         sourceNode = null;
       }
+      isPlaying = false;
       releaseWakeLock();
-      setUIState('READY');
+      updateUI();
     }
 
-    function setUIState(state) {
-      appState = state;
+    function updateUI() {
+      const currentItem = slots[selectedIndex];
 
-      stage.classList.remove('recording', 'playing');
-      mainButton.className = 'main-button';
+      // LED状態
+      led.className = 'led';
+      if (isRecording) led.classList.add('rec');
+      else if (isPlaying) led.classList.add('play');
 
-      switch (state) {
-        case 'IDLE':
-          mainButton.classList.add('btn-record-ready');
-          buttonIcon.innerHTML = ICONS.record;
-          buttonLabel.textContent = 'おとをとる';
-          buttonSubLabel.textContent = 'タップしてスタート';
-          statusText.textContent = 'ボタンをおしてね';
-          statusDetail.textContent = 'すきなおとを まわりから さがそう';
-          progressBar.style.strokeDashoffset = CIRCUMFERENCE;
-          reRecordButton.classList.add('hidden');
-          break;
+      // 録音ボタン
+      recButton.classList.toggle('active', isRecording);
+      recIcon.innerHTML = isRecording ? SVG_PATHS.stop : SVG_PATHS.rec;
 
-        case 'RECORDING':
-          stage.classList.add('recording');
-          mainButton.classList.add('btn-recording');
-          buttonIcon.innerHTML = ICONS.stopRecord;
-          buttonLabel.textContent = 'とめる';
-          buttonSubLabel.textContent = 'もういちど タップ';
-          statusDetail.textContent = 'おとを きいているよ...';
-          reRecordButton.classList.add('hidden');
-          break;
+      // 再生ボタン
+      playButton.disabled = isRecording || !currentItem;
+      playButton.classList.toggle('active', isPlaying);
+      playWrap.classList.toggle('is-playing', isPlaying);
+      playIcon.innerHTML = isPlaying ? SVG_PATHS.stop : SVG_PATHS.play;
 
-        case 'READY':
-          mainButton.classList.add('btn-play-ready');
-          buttonIcon.innerHTML = ICONS.play;
-          buttonLabel.textContent = 'ならす';
-          buttonSubLabel.textContent = 'ループさいせい';
-          const duration = audioBuffer ? audioBuffer.duration.toFixed(1) : '0';
-          statusText.textContent = `じゅんびOK！（${duration}びょう）`;
-          statusDetail.textContent = '「ならす」をおすと ずっと音がくりかえすよ';
-          progressBar.style.strokeDashoffset = CIRCUMFERENCE;
-          reRecordButton.classList.remove('hidden');
-          break;
+      // 削除ボタン
+      trashButton.disabled = isRecording || !currentItem;
 
-        case 'PLAYING':
-          stage.classList.add('playing');
-          mainButton.classList.add('btn-playing');
-          buttonIcon.innerHTML = ICONS.pause;
-          buttonLabel.textContent = 'とめる';
-          buttonSubLabel.textContent = 'タップでストップ';
-          statusText.textContent = 'おとが なっているよ';
-          statusDetail.textContent = 'みんなの音といっしょに きいてみよう';
-          reRecordButton.classList.remove('hidden');
-          break;
+      // タイマー・秒数表示
+      if (!isRecording) {
+        timerReadout.textContent = currentItem ? `${currentItem.duration.toFixed(1)}s` : '0.0s';
       }
+
+      renderSlots();
     }
 
-    function showModal(title, text) {
-      modalTitle.textContent = title;
+    function showModal(text) {
       modalText.textContent = text;
       modal.classList.add('active');
     }
@@ -786,6 +985,9 @@
         link.rel = 'noopener noreferrer';
       }
     });
+
+    // 初期描画
+    updateUI();
   </script>
 </body>
 </html>
