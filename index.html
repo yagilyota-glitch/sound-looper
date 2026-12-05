@@ -273,7 +273,11 @@
       stroke-linecap: round;
       stroke-dasharray: 691.15;
       stroke-dashoffset: 691.15;
-      transition: stroke-dashoffset 0.08s linear;
+      transition: stroke 0.2s ease;
+    }
+
+    .is-playing .ring-progress {
+      stroke: var(--live);
     }
 
     .play-ripple {
@@ -692,7 +696,7 @@
 
   <script>
     const MAX_SLOTS = 5;
-    const MAX_RECORD_SECONDS = 10;
+    const MAX_RECORD_SECONDS = 600; // 最長10分
     const MIN_RECORD_SECONDS = 0.35;
     const CIRCUMFERENCE = 2 * Math.PI * 110; // 691.15
 
@@ -703,6 +707,9 @@
     let isPlaying = false;
     let recordStartTime = 0;
     let recordTimer = null;
+    let playStartTime = 0;
+    let playDuration = 0;
+    let playTimer = null;
     let mediaRecorder = null;
     let recordedChunks = [];
     let currentStream = null;
@@ -942,13 +949,22 @@
       }
     }
 
+    function formatTime(seconds) {
+      if (seconds < 60) {
+        return `${seconds.toFixed(1)}s`;
+      }
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
     function updateProgress() {
       if (!isRecording) return;
 
       const elapsed = (Date.now() - recordStartTime) / 1000;
       const progress = Math.min(elapsed / MAX_RECORD_SECONDS, 1);
       progressBar.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
-      timerReadout.textContent = `${elapsed.toFixed(1)}s`;
+      timerReadout.textContent = formatTime(elapsed);
 
       if (elapsed >= MAX_RECORD_SECONDS) {
         stopRecording();
@@ -1110,6 +1126,11 @@
       initAudioContext();
       resetToSpeakerModeAsync();
 
+      if (playTimer) {
+        cancelAnimationFrame(playTimer);
+        playTimer = null;
+      }
+
       if (sourceNode) {
         try { sourceNode.stop(); sourceNode.disconnect(); } catch (e) {}
       }
@@ -1119,12 +1140,33 @@
       sourceNode.loop = true;
       sourceNode.connect(gainNode);
 
-      sourceNode.start(0);
+      playStartTime = audioContext.currentTime;
+      playDuration = item.buffer.duration;
+      sourceNode.start(playStartTime);
+
       isPlaying = true;
       updateUI();
+      updatePlayProgress();
+    }
+
+    function updatePlayProgress() {
+      if (!isPlaying || !audioContext || playDuration <= 0) return;
+
+      const elapsed = Math.max(0, audioContext.currentTime - playStartTime);
+      const loopPos = elapsed % playDuration;
+      const progress = loopPos / playDuration;
+
+      progressBar.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+      timerReadout.textContent = formatTime(loopPos);
+
+      playTimer = requestAnimationFrame(updatePlayProgress);
     }
 
     function stopLoopPlayback() {
+      if (playTimer) {
+        cancelAnimationFrame(playTimer);
+        playTimer = null;
+      }
       if (sourceNode) {
         try {
           sourceNode.stop();
@@ -1133,6 +1175,7 @@
         sourceNode = null;
       }
       isPlaying = false;
+      progressBar.style.strokeDashoffset = CIRCUMFERENCE;
       releaseWakeLock();
       updateUI();
     }
@@ -1164,8 +1207,8 @@
       newRecButton.disabled = isRecording;
       trashButton.disabled = isRecording || !currentItem;
 
-      if (!isRecording) {
-        timerReadout.textContent = currentItem ? `${currentItem.duration.toFixed(1)}s` : '0.0s';
+      if (!isRecording && !isPlaying) {
+        timerReadout.textContent = currentItem ? formatTime(currentItem.duration) : '0.0s';
       }
 
       renderSlots();
