@@ -982,7 +982,11 @@
         const arrayBuffer = await blob.arrayBuffer();
         let buffer = await audioContext.decodeAudioData(arrayBuffer);
 
+        // 先にノーマライズして小さな音でも無音判定を正確にする
         normalizeAudio(buffer);
+        // 開始・終了の空白（無音・パディング）を自動トリミング
+        buffer = trimSilence(buffer);
+        // 継ぎ目のクリックノイズ防止マイクロフェード
         applyMicroFade(buffer);
 
         let targetIndex = selectedIndex;
@@ -1034,9 +1038,62 @@
       }
     }
 
+    // 先頭と末尾の無音（エンコードパディングや操作前後の空白）を自動カット
+    function trimSilence(buffer) {
+      const sampleRate = buffer.sampleRate;
+      const numChannels = buffer.numberOfChannels;
+      const length = buffer.length;
+      // ノーマライズ後の波形に対して約 -34dB 相当のしきい値
+      const threshold = 0.02;
+
+      let startSample = length;
+      let endSample = 0;
+
+      for (let c = 0; c < numChannels; c++) {
+        const data = buffer.getChannelData(c);
+        for (let i = 0; i < length; i++) {
+          if (Math.abs(data[i]) >= threshold) {
+            if (i < startSample) startSample = i;
+            break;
+          }
+        }
+        for (let i = length - 1; i >= 0; i--) {
+          if (Math.abs(data[i]) >= threshold) {
+            if (i > endSample) endSample = i;
+            break;
+          }
+        }
+      }
+
+      // 全体が無音だった場合は元のバッファをそのまま返す
+      if (startSample >= endSample) {
+        return buffer;
+      }
+
+      // 音の立ち上がりと余韻が不自然に切れないよう最小限のマージンを残す
+      const preMargin = Math.floor(sampleRate * 0.010);  // 先頭10ms
+      const postMargin = Math.floor(sampleRate * 0.015); // 末尾15ms
+      const trimStart = Math.max(0, startSample - preMargin);
+      const trimEnd = Math.min(length, endSample + postMargin);
+      const trimmedLength = trimEnd - trimStart;
+
+      // 極端に短くなりすぎる場合は元データを維持
+      if (trimmedLength < Math.floor(sampleRate * 0.15)) {
+        return buffer;
+      }
+
+      const trimmedBuffer = audioContext.createBuffer(numChannels, trimmedLength, sampleRate);
+      for (let c = 0; c < numChannels; c++) {
+        const src = buffer.getChannelData(c);
+        const dst = trimmedBuffer.getChannelData(c);
+        dst.set(src.subarray(trimStart, trimEnd));
+      }
+      return trimmedBuffer;
+    }
+
     function applyMicroFade(buffer) {
       const sampleRate = buffer.sampleRate;
-      const fadeInSamples = Math.floor(sampleRate * 0.025);
+      const fadeInSamples = Math.floor(sampleRate * 0.008);
       const fadeOutSamples = Math.floor(sampleRate * 0.008);
 
       for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
