@@ -6,18 +6,74 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>LOOP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-color: #f3f4f6;
-      --surface: #ffffff;
-      --surface-muted: #e5e7eb;
-      --ink: #111827;
-      --ink-muted: #9ca3af;
-      --border: #d1d5db;
-      --rec-color: #ef4444;
-      --rec-glow: rgba(239, 68, 68, 0.25);
-      --play-color: #10b981;
-      --play-glow: rgba(16, 185, 129, 0.25);
+      /* macOS Tahoe / Safari Liquid Glass Design System (Light) */
+      --bg-base: #eceff4;
+      --bg-glow-a: rgba(255, 255, 255, 0.42);
+      --bg-glow-b: rgba(236, 239, 244, 0.35);
+      --bg-glow-c: rgba(243, 246, 251, 0.45);
+
+      --glass-pill-bg: rgba(243, 246, 251, 0.82);
+      --glass-pill-hover: rgba(255, 255, 255, 0.95);
+      --glass-pill-active: rgba(255, 255, 255, 0.98);
+      --glass-pill-border: rgba(15, 23, 42, 0.115);
+      --glass-pill-bevel: inset 0 1.5px 1px rgba(255, 255, 255, 0.96), inset 0 -1px 1.5px rgba(255, 255, 255, 0.62), inset 1px 0 1px rgba(255, 255, 255, 0.58), inset -1px 0 1px rgba(255, 255, 255, 0.58);
+      --glass-pane-bg: rgba(245, 247, 250, 0.84);
+      --glass-border: rgba(15, 23, 42, 0.085);
+      --glass-highlight: rgba(255, 255, 255, 0.92);
+      --glass-shadow: 0 6px 22px rgba(15, 23, 42, 0.045), 0 1px 2px rgba(15, 23, 42, 0.035);
+      --glass-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05), 0 0.5px 1.5px rgba(15, 23, 42, 0.05);
+
+      --text: #1d1d1f;
+      --text-secondary: #424245;
+      --text-muted: #6e6e73;
+      --accent: #ff6900;
+      --accent-soft: rgba(255, 105, 0, 0.10);
+      --accent-border: rgba(255, 105, 0, 0.30);
+      --live: #28cd41;
+      --live-soft: rgba(40, 205, 65, 0.13);
+      --live-border: rgba(40, 205, 65, 0.35);
+      --err: #ff3b30;
+      --err-soft: rgba(255, 59, 48, 0.12);
+      --err-border: rgba(255, 59, 48, 0.35);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "Chivo Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, monospace;
+    }
+
+    body[data-theme="dark"] {
+      --bg-base: #161618;
+      --bg-glow-a: rgba(58, 62, 72, 0.28);
+      --bg-glow-b: rgba(44, 46, 54, 0.22);
+      --bg-glow-c: rgba(255, 255, 255, 0.03);
+
+      --glass-pill-bg: rgba(255, 255, 255, 0.08);
+      --glass-pill-hover: rgba(255, 255, 255, 0.14);
+      --glass-pill-active: rgba(255, 255, 255, 0.20);
+      --glass-pill-border: rgba(255, 255, 255, 0.14);
+      --glass-pill-bevel: inset 0 1px 0.5px rgba(255, 255, 255, 0.20), inset 0 -1px 1px rgba(255, 255, 255, 0.05);
+      --glass-pane-bg: rgba(28, 28, 30, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.09);
+      --glass-highlight: rgba(255, 255, 255, 0.14);
+      --glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.36), 0 1px 2px rgba(0, 0, 0, 0.26);
+      --glass-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.24);
+
+      --text: #f5f5f7;
+      --text-secondary: #c7c7cc;
+      --text-muted: #8e8e93;
+      --accent: #ff7a1a;
+      --accent-soft: rgba(255, 122, 26, 0.14);
+      --accent-border: rgba(255, 122, 26, 0.42);
+      --live: #30d158;
+      --live-soft: rgba(48, 209, 88, 0.15);
+      --live-border: rgba(48, 209, 88, 0.40);
+      --err: #ff453a;
+      --err-soft: rgba(255, 69, 58, 0.15);
+      --err-border: rgba(255, 69, 58, 0.40);
     }
 
     * {
@@ -29,78 +85,164 @@
       -webkit-user-select: none;
     }
 
+    html, body {
+      height: 100%;
+      background: var(--bg-base);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
     body {
-      background-color: var(--bg-color);
-      color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
-      min-height: 100vh;
-      min-height: -webkit-fill-available;
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 24px 20px 28px;
+      height: 100dvh;
+      padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
       touch-action: manipulation;
       overflow: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
-    /* トップバー：インジケーターとタイム表示のみ */
-    .top-bar {
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 68% 58% at 14% 8%, var(--bg-glow-a), transparent 65%),
+        radial-gradient(ellipse 62% 54% at 88% 92%, var(--bg-glow-b), transparent 65%),
+        radial-gradient(ellipse 48% 42% at 52% 48%, var(--bg-glow-c), transparent 70%);
+    }
+
+    /* Shared Liquid Glass Primitives */
+    .glass-pill {
+      background: var(--glass-pill-bg);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--glass-pill-border);
+      box-shadow: var(--glass-pill-bevel), var(--glass-shadow-sm);
+      border-radius: 999px;
+    }
+
+    .glass-pane {
+      background: var(--glass-pane-bg);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
+      backdrop-filter: blur(24px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+    }
+
+    /* トップバー */
+    .topbar {
+      position: relative;
+      z-index: 10;
       width: 100%;
       max-width: 360px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 4px 8px;
     }
 
-    .status-indicator {
-      display: flex;
+    .status-pill {
+      display: inline-flex;
       align-items: center;
-      gap: 10px;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
 
-    .led {
-      width: 10px;
-      height: 10px;
+    .status-dot {
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
-      background: var(--border);
-      transition: background-color 0.2s, box-shadow 0.2s;
+      background: var(--text-muted);
+      opacity: 0.45;
+      transition: background-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .led.rec {
-      background: var(--rec-color);
-      box-shadow: 0 0 10px var(--rec-color);
-      animation: pulseLed 0.7s infinite alternate;
+    .status-pill.is-rec {
+      background: var(--err-soft);
+      border-color: var(--err-border);
     }
 
-    .led.play {
-      background: var(--play-color);
-      box-shadow: 0 0 10px var(--play-color);
+    .status-pill.is-rec .status-dot {
+      background: var(--err);
+      opacity: 1;
+      box-shadow: 0 0 0 3px var(--err-soft);
+      animation: pulseDot 0.7s infinite alternate;
     }
 
-    @keyframes pulseLed {
-      from { opacity: 0.35; }
+    .status-pill.is-play {
+      background: var(--live-soft);
+      border-color: var(--live-border);
+    }
+
+    .status-pill.is-play .status-dot {
+      background: var(--live);
+      opacity: 1;
+      box-shadow: 0 0 0 3px var(--live-soft);
+    }
+
+    @keyframes pulseDot {
+      from { opacity: 0.4; }
       to { opacity: 1; }
     }
 
-    .timer-readout {
-      font-variant-numeric: tabular-nums;
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      color: var(--ink);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 6px 14px;
-      border-radius: 9999px;
-      min-width: 82px;
-      text-align: center;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
-    /* メインコントロール：録音・再生の2ボタン */
+    .timer-readout {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.95rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      color: var(--text);
+      height: 40px;
+      padding: 0 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 82px;
+    }
+
+    .tool-btn {
+      appearance: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.1s ease;
+    }
+
+    .tool-btn:hover {
+      background: var(--glass-pill-hover);
+      color: var(--text);
+    }
+
+    .tool-btn:active {
+      transform: scale(0.94);
+    }
+
+    body[data-theme="light"] .theme-icon-sun { display: none; }
+    body[data-theme="dark"] .theme-icon-moon { display: none; }
+
+    /* 中央トランスポート */
     .transport-stage {
+      position: relative;
+      z-index: 5;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -112,8 +254,8 @@
 
     .pad-wrap {
       position: relative;
-      width: 148px;
-      height: 148px;
+      width: 150px;
+      height: 150px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -122,34 +264,33 @@
     .ring-svg {
       position: absolute;
       inset: -8px;
-      width: 164px;
-      height: 164px;
+      width: 166px;
+      height: 166px;
       transform: rotate(-90deg);
       pointer-events: none;
     }
 
     .ring-track {
       fill: none;
-      stroke: rgba(0, 0, 0, 0.06);
-      stroke-width: 5;
+      stroke: var(--glass-border);
+      stroke-width: 4.5;
     }
 
     .ring-progress {
       fill: none;
-      stroke: var(--rec-color);
-      stroke-width: 5;
+      stroke: var(--err);
+      stroke-width: 4.5;
       stroke-linecap: round;
-      stroke-dasharray: 483.8;
-      stroke-dashoffset: 483.8;
+      stroke-dasharray: 490.1;
+      stroke-dashoffset: 490.1;
       transition: stroke-dashoffset 0.08s linear;
     }
 
-    /* 再生中の波紋 */
     .play-ripple {
       position: absolute;
       inset: 0;
       border-radius: 50%;
-      border: 2px solid var(--play-color);
+      border: 2px solid var(--live);
       opacity: 0;
       pointer-events: none;
     }
@@ -160,8 +301,8 @@
 
     @keyframes rippleOut {
       0% {
-        transform: scale(0.95);
-        opacity: 0.7;
+        transform: scale(0.94);
+        opacity: 0.72;
       }
       100% {
         transform: scale(1.32);
@@ -174,16 +315,22 @@
       width: 136px;
       height: 136px;
       border-radius: 50%;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--ink);
+      background: var(--glass-pane-bg);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
+      backdrop-filter: blur(24px) saturate(165%);
+      border: 1px solid var(--glass-pill-border);
+      box-shadow: var(--glass-pill-bevel), var(--glass-shadow);
+      color: var(--text);
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.04);
-      transition: transform 0.1s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
       z-index: 2;
+    }
+
+    .circle-btn:hover:not(:disabled) {
+      background: var(--glass-pill-hover);
     }
 
     .circle-btn:active:not(:disabled) {
@@ -197,38 +344,34 @@
     }
 
     .circle-btn svg {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       pointer-events: none;
     }
 
-    /* 録音ボタンのアイコン・アクティブ状態 */
     .btn-rec svg {
-      fill: var(--rec-color);
+      fill: var(--err);
     }
 
     .btn-rec.active {
-      background: var(--rec-color);
-      border-color: var(--rec-color);
-      color: #ffffff;
-      box-shadow: 0 12px 28px var(--rec-glow);
+      background: var(--err);
+      border-color: var(--err);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 10px 28px rgba(255, 59, 48, 0.32);
     }
 
     .btn-rec.active svg {
       fill: #ffffff;
     }
 
-    /* 再生ボタンのアイコン・アクティブ状態 */
     .btn-play svg {
-      fill: var(--ink);
+      fill: var(--text);
       transform: translateX(2px);
     }
 
     .btn-play.active {
-      background: var(--play-color);
-      border-color: var(--play-color);
-      color: #ffffff;
-      box-shadow: 0 12px 28px var(--play-glow);
+      background: var(--live);
+      border-color: var(--live);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 10px 28px rgba(40, 205, 65, 0.30);
     }
 
     .btn-play.active svg {
@@ -236,13 +379,15 @@
       transform: none;
     }
 
-    /* 履歴セクション（5スロット + 削除アイコン） */
+    /* 下部履歴スロット & コントロール */
     .history-section {
+      position: relative;
+      z-index: 10;
       width: 100%;
       max-width: 360px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 12px;
     }
 
     .slots-row {
@@ -254,39 +399,42 @@
 
     .slot-btn {
       aspect-ratio: 1 / 1;
-      border-radius: 16px;
-      border: 1.5px dashed var(--border);
+      border-radius: 18px;
+      border: 1px dashed var(--glass-pill-border);
       background: transparent;
-      color: var(--ink-muted);
+      color: var(--text-muted);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 5px;
       cursor: pointer;
-      transition: all 0.15s ease;
-      position: relative;
+      transition: all 0.16s ease;
     }
 
     .slot-btn.has-audio {
       border-style: solid;
-      border-color: var(--border);
-      background: var(--surface);
-      color: var(--ink);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      background: var(--glass-pill-bg);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      border-color: var(--glass-pill-border);
+      box-shadow: var(--glass-pill-bevel), var(--glass-shadow-sm);
+      color: var(--text);
     }
 
     .slot-btn.selected {
-      border-color: var(--ink);
-      background: var(--ink);
-      color: #ffffff;
-      box-shadow: 0 6px 14px rgba(17, 24, 39, 0.18);
+      background: var(--accent-soft);
+      border-style: solid;
+      border-color: var(--accent-border);
+      color: var(--accent);
+      box-shadow: 0 4px 14px rgba(255, 105, 0, 0.14);
     }
 
     .slot-btn.selected.playing-slot {
-      border-color: var(--play-color);
-      background: var(--play-color);
-      box-shadow: 0 6px 14px var(--play-glow);
+      background: var(--live-soft);
+      border-color: var(--live-border);
+      color: var(--live);
+      box-shadow: 0 4px 14px var(--live-soft);
     }
 
     .slot-btn:active:not(:disabled) {
@@ -294,9 +442,9 @@
     }
 
     .slot-num {
-      font-size: 16px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 500;
       line-height: 1;
     }
 
@@ -305,14 +453,13 @@
       height: 5px;
       border-radius: 50%;
       background: currentColor;
-      opacity: 0.25;
+      opacity: 0.2;
     }
 
     .slot-btn.has-audio .slot-dot {
-      opacity: 0.8;
+      opacity: 0.85;
     }
 
-    /* ボトムコントロール（音量 + 削除アイコン） */
     .bottom-controls {
       display: flex;
       align-items: center;
@@ -322,20 +469,17 @@
 
     .volume-box {
       flex: 1;
+      height: 46px;
       display: flex;
       align-items: center;
       gap: 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 12px 16px;
-      border-radius: 16px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+      padding: 0 16px;
     }
 
     .volume-icon {
       width: 20px;
       height: 20px;
-      color: var(--ink);
+      color: var(--text-secondary);
       flex-shrink: 0;
       display: flex;
       align-items: center;
@@ -354,43 +498,45 @@
       -webkit-appearance: none;
       appearance: none;
       height: 4px;
-      border-radius: 2px;
-      background: var(--surface-muted);
+      border-radius: 999px;
+      background: var(--glass-pill-border);
       outline: none;
       cursor: pointer;
     }
 
     .volume-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
-      background: var(--ink);
+      background: var(--text);
+      border: 2px solid var(--bg-base);
       cursor: pointer;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
     }
 
     .trash-btn {
       width: 46px;
       height: 46px;
-      border-radius: 16px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--ink);
+      color: var(--text-secondary);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: transform 0.1s ease, opacity 0.2s ease, background-color 0.15s ease;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+      transition: transform 0.1s ease, opacity 0.2s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .trash-btn:hover:not(:disabled) {
+      background: var(--glass-pill-hover);
+      color: var(--err);
     }
 
     .trash-btn:active:not(:disabled) {
       transform: scale(0.93);
-      background: #fee2e2;
-      color: var(--rec-color);
-      border-color: #fecaca;
+      background: var(--err-soft);
+      color: var(--err);
+      border-color: var(--err-border);
     }
 
     .trash-btn:disabled {
@@ -400,19 +546,19 @@
     }
 
     .trash-btn svg {
-      width: 20px;
-      height: 20px;
+      width: 19px;
+      height: 19px;
       stroke: currentColor;
       fill: none;
     }
 
-    /* 最小限のエラーモーダル */
+    /* モーダル */
     .modal {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(17, 24, 39, 0.45);
-      backdrop-filter: blur(4px);
+      background: rgba(15, 23, 42, 0.35);
+      backdrop-filter: blur(8px);
       z-index: 100;
       align-items: center;
       justify-content: center;
@@ -424,14 +570,11 @@
     }
 
     .modal-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
+      border-radius: 22px;
       padding: 24px;
       max-width: 280px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -439,48 +582,61 @@
     }
 
     .modal-icon {
-      width: 40px;
-      height: 40px;
-      color: var(--rec-color);
+      width: 36px;
+      height: 36px;
+      color: var(--err);
     }
 
     .modal-text {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text);
       line-height: 1.5;
     }
 
     .modal-btn {
-      background: var(--ink);
+      background: var(--accent);
       color: #ffffff;
       border: none;
       padding: 10px 20px;
-      border-radius: 10px;
-      font-size: 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
       width: 100%;
     }
   </style>
 </head>
-<body>
+<body data-theme="light">
+  <div class="ambient-bg" aria-hidden="true"></div>
 
   <!-- トップバー -->
-  <header class="top-bar">
-    <div class="status-indicator">
-      <div class="led" id="led"></div>
+  <header class="topbar">
+    <div class="status-pill glass-pill" id="statusPill" aria-label="Status">
+      <span class="status-dot"></span>
     </div>
-    <div class="timer-readout" id="timerReadout">0.0s</div>
+
+    <div class="topbar-right">
+      <div class="timer-readout glass-pill" id="timerReadout">0.0s</div>
+      <button type="button" id="themeBtn" class="tool-btn glass-pill" aria-label="Theme">
+        <svg class="theme-icon-moon" viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16.1 12.55A6.2 6.2 0 0 1 7.45 3.9a6.45 6.45 0 1 0 8.65 8.65Z"></path>
+        </svg>
+        <svg class="theme-icon-sun" viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="10" cy="10" r="3.4"></circle>
+          <path d="M10 2.2V4.1M10 15.9V17.8M2.2 10H4.1M15.9 10H17.8M4.48 4.48L5.83 5.83M14.17 14.17L15.52 15.52M15.52 4.48L14.17 5.83M5.83 14.17L4.48 15.52"></path>
+        </svg>
+      </button>
+    </div>
   </header>
 
-  <!-- 中央トランスポート（録音・再生の2ボタン） -->
+  <!-- 中央トランスポート -->
   <main class="transport-stage">
     <!-- 録音ボタン -->
     <div class="pad-wrap" id="recWrap">
-      <svg class="ring-svg" viewBox="0 0 164 164">
-        <circle class="ring-track" cx="82" cy="82" r="77"></circle>
-        <circle class="ring-progress" id="progressBar" cx="82" cy="82" r="77"></circle>
+      <svg class="ring-svg" viewBox="0 0 166 166">
+        <circle class="ring-track" cx="83" cy="83" r="78"></circle>
+        <circle class="ring-progress" id="progressBar" cx="83" cy="83" r="78"></circle>
       </svg>
       <button class="circle-btn btn-rec" id="recButton" aria-label="Record">
         <svg id="recIcon" viewBox="0 0 24 24">
@@ -502,24 +658,22 @@
 
   <!-- 5スロット履歴 & ボリューム -->
   <section class="history-section">
-    <div class="slots-row" id="slotsRow">
-      <!-- JSで1〜5のスロットを生成 -->
-    </div>
+    <div class="slots-row" id="slotsRow"></div>
 
     <div class="bottom-controls">
-      <div class="volume-box">
+      <div class="volume-box glass-pill">
         <div class="volume-icon">
-          <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          <svg viewBox="0 0 20 20" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9.6 4.4L5.8 7.5H3.3A1.3 1.3 0 0 0 2 8.8V11.2A1.3 1.3 0 0 0 3.3 12.5H5.8L9.6 15.6A.75.75 0 0 0 10.85 15V5A.75.75 0 0 0 9.6 4.4Z"></path>
+            <path d="M13.6 7.5A3.6 3.6 0 0 1 13.6 12.5"></path>
+            <path d="M15.8 5.2A6.6 6.6 0 0 1 15.8 14.8"></path>
           </svg>
         </div>
         <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.05" value="1.0" aria-label="Volume">
       </div>
 
-      <button class="trash-btn" id="trashButton" disabled aria-label="Delete">
-        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <button class="trash-btn glass-pill" id="trashButton" disabled aria-label="Delete">
+        <svg viewBox="0 0 24 24" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="3 6 5 6 21 6"></polyline>
           <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
         </svg>
@@ -527,10 +681,10 @@
     </div>
   </section>
 
-  <!-- マイクエラー等モーダル -->
+  <!-- エラーモーダル -->
   <div class="modal" id="modal">
-    <div class="modal-box">
-      <svg class="modal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <div class="modal-box glass-pane">
+      <svg class="modal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
         <line x1="1" y1="1" x2="23" y2="23"></line>
         <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path>
         <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
@@ -546,9 +700,8 @@
     const MAX_SLOTS = 5;
     const MAX_RECORD_SECONDS = 10;
     const MIN_RECORD_SECONDS = 0.35;
-    const CIRCUMFERENCE = 2 * Math.PI * 77; // 483.8
+    const CIRCUMFERENCE = 2 * Math.PI * 78; // 490.09
 
-    // スロット配列（最大5件：各要素は null または { buffer, duration }）
     let slots = new Array(MAX_SLOTS).fill(null);
     let selectedIndex = 0;
 
@@ -564,10 +717,9 @@
     let gainNode = null;
     let wakeLock = null;
 
-    // UI要素
-    const led = document.getElementById('led');
+    const statusPill = document.getElementById('statusPill');
     const timerReadout = document.getElementById('timerReadout');
-    const recWrap = document.getElementById('recWrap');
+    const themeBtn = document.getElementById('themeBtn');
     const playWrap = document.getElementById('playWrap');
     const recButton = document.getElementById('recButton');
     const playButton = document.getElementById('playButton');
@@ -586,12 +738,17 @@
 
     const SVG_PATHS = {
       rec: '<circle cx="12" cy="12" r="8"></circle>',
-      stop: '<rect x="6" y="6" width="12" height="12" rx="2"></rect>',
-      play: '<polygon points="7,5 19,12 7,19"></polygon>',
-      pause: '<rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect>'
+      stop: '<rect x="6" y="6" width="12" height="12" rx="2.2"></rect>',
+      play: '<polygon points="7.5,5 19.5,12 7.5,19"></polygon>',
+      pause: '<rect x="6" y="5" width="4" height="14" rx="1.4"></rect><rect x="14" y="5" width="4" height="14" rx="1.4"></rect>'
     };
 
-    // スロットUI生成
+    // テーマ切替（lyt-timer 共通仕様）
+    themeBtn.addEventListener('click', () => {
+      const next = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.body.setAttribute('data-theme', next);
+    });
+
     function renderSlots() {
       slotsRow.innerHTML = '';
       for (let i = 0; i < MAX_SLOTS; i++) {
@@ -621,10 +778,8 @@
 
       if (isPlaying) {
         if (item) {
-          // 再生中に別の音ありスロットを選んだらシームレスに切り替え
           startLoopPlayback();
         } else {
-          // 空スロットを選んだら停止
           stopLoopPlayback();
         }
       }
@@ -689,14 +844,12 @@
       }
     });
 
-    // 録音ボタン
     recButton.addEventListener('click', (e) => {
       e.preventDefault();
       initAudioContext();
       requestWakeLock();
 
       if (isRecording) {
-        // 極短時間の誤タップガード
         const elapsed = (Date.now() - recordStartTime) / 1000;
         if (elapsed < MIN_RECORD_SECONDS) return;
         stopRecording();
@@ -708,7 +861,6 @@
       }
     });
 
-    // 再生・停止ボタン
     playButton.addEventListener('click', (e) => {
       e.preventDefault();
       if (!slots[selectedIndex] || isRecording) return;
@@ -723,7 +875,6 @@
       }
     });
 
-    // 選択中スロットの削除ボタン
     trashButton.addEventListener('click', (e) => {
       e.preventDefault();
       if (isRecording || !slots[selectedIndex]) return;
@@ -739,7 +890,6 @@
       modal.classList.remove('active');
     });
 
-    // 録音処理
     async function startRecording() {
       isRecording = true;
       setAudioSessionType('play-and-record');
@@ -832,21 +982,15 @@
         const arrayBuffer = await blob.arrayBuffer();
         let buffer = await audioContext.decodeAudioData(arrayBuffer);
 
-        // 先頭のタップ音混入を抑えるため少し長めにフェードイン、末尾もフェードアウト
         normalizeAudio(buffer);
         applyMicroFade(buffer);
 
-        // 保存先スロット決定：
-        // 1. 現在選択中のスロットが空ならそこへ保存
-        // 2. そうでなければ空いている最初のスロットへ保存
-        // 3. すべて埋まっていれば現在選択中のスロットへ上書き（または先頭を空けてシフト）
         let targetIndex = selectedIndex;
         if (slots[targetIndex] !== null) {
           const emptyIdx = slots.findIndex(s => s === null);
           if (emptyIdx !== -1) {
             targetIndex = emptyIdx;
           } else {
-            // 5件満杯の場合：先頭（最も古いスロット1）を捨ててシフトし、5番目に最新を入れる
             slots.shift();
             slots.push(null);
             targetIndex = MAX_SLOTS - 1;
@@ -892,8 +1036,8 @@
 
     function applyMicroFade(buffer) {
       const sampleRate = buffer.sampleRate;
-      const fadeInSamples = Math.floor(sampleRate * 0.025); // 先頭25msでタップ音緩和
-      const fadeOutSamples = Math.floor(sampleRate * 0.008); // 末尾8msでクリックノイズ防止
+      const fadeInSamples = Math.floor(sampleRate * 0.025);
+      const fadeOutSamples = Math.floor(sampleRate * 0.008);
 
       for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
         const data = buffer.getChannelData(channel);
@@ -946,25 +1090,20 @@
     function updateUI() {
       const currentItem = slots[selectedIndex];
 
-      // LED状態
-      led.className = 'led';
-      if (isRecording) led.classList.add('rec');
-      else if (isPlaying) led.classList.add('play');
+      statusPill.className = 'status-pill glass-pill';
+      if (isRecording) statusPill.classList.add('is-rec');
+      else if (isPlaying) statusPill.classList.add('is-play');
 
-      // 録音ボタン
       recButton.classList.toggle('active', isRecording);
       recIcon.innerHTML = isRecording ? SVG_PATHS.stop : SVG_PATHS.rec;
 
-      // 再生ボタン
       playButton.disabled = isRecording || !currentItem;
       playButton.classList.toggle('active', isPlaying);
       playWrap.classList.toggle('is-playing', isPlaying);
       playIcon.innerHTML = isPlaying ? SVG_PATHS.stop : SVG_PATHS.play;
 
-      // 削除ボタン
       trashButton.disabled = isRecording || !currentItem;
 
-      // タイマー・秒数表示
       if (!isRecording) {
         timerReadout.textContent = currentItem ? `${currentItem.duration.toFixed(1)}s` : '0.0s';
       }
@@ -977,7 +1116,6 @@
       modal.classList.add('active');
     }
 
-    // 外部リンクを確実に外部ブラウザ（Safari）で開くためのハンドリング
     document.addEventListener('click', (e) => {
       const link = e.target.closest('a');
       if (link && link.href && link.origin !== window.location.origin) {
@@ -986,7 +1124,6 @@
       }
     });
 
-    // 初期描画
     updateUI();
   </script>
 </body>
