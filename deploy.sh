@@ -11,4 +11,16 @@ curl --ssl-reqd --ftp-create-dirs -u "${DEPLOY_USER}:${DEPLOY_PASS}" \
   -T "$SCRIPT_DIR/index.html" \
   "ftp://${DEPLOY_HOST}${DEPLOY_PATH}index.html"
 
-echo "デプロイ完了: https://www.lyt.jp/ws/ (https://${DEPLOY_HOST}/ws/)"
+if [ -f "$SCRIPT_DIR/qr-code.png" ]; then
+  curl --ssl-reqd --ftp-create-dirs -u "${DEPLOY_USER}:${DEPLOY_PASS}" \
+    -T "$SCRIPT_DIR/qr-code.png" \
+    "ftp://${DEPLOY_HOST}${DEPLOY_PATH}qr.png"
+fi
+
+if [ -f "$SCRIPT_DIR/qr-code.svg" ]; then
+  curl --ssl-reqd --ftp-create-dirs -u "${DEPLOY_USER}:${DEPLOY_PASS}" \
+    -T "$SCRIPT_DIR/qr-code.svg" \
+    "ftp://${DEPLOY_HOST}${DEPLOY_PATH}qr.svg"
+fi
+
+echo "デプロイ完了: https://www.lyt.jp/otoloop/ (https://${DEPLOY_HOST}/otoloop/)"
