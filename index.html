@@ -474,6 +474,11 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      transition: color 0.16s ease;
+    }
+
+    .volume-box.is-boost .volume-icon {
+      color: var(--accent);
     }
 
     .volume-icon svg {
@@ -483,8 +488,31 @@
       fill: none;
     }
 
-    .volume-slider {
+    .volume-slider-wrap {
+      position: relative;
       flex: 1;
+      display: flex;
+      align-items: center;
+      height: 24px;
+    }
+
+    .volume-unity-mark {
+      position: absolute;
+      left: calc(33.333% + 3px);
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 2px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--text-secondary);
+      opacity: 0.38;
+      pointer-events: none;
+    }
+
+    .volume-slider {
+      position: relative;
+      z-index: 1;
+      width: 100%;
       -webkit-appearance: none;
       appearance: none;
       height: 4px;
@@ -503,6 +531,26 @@
       border: 2px solid var(--bg-base);
       cursor: pointer;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      transition: background-color 0.16s ease;
+    }
+
+    .volume-box.is-boost .volume-slider::-webkit-slider-thumb {
+      background: var(--accent);
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--text);
+      border: 2px solid var(--bg-base);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      transition: background-color 0.16s ease;
+    }
+
+    .volume-box.is-boost .volume-slider::-moz-range-thumb {
+      background: var(--accent);
     }
 
     .action-pill-btn {
@@ -651,7 +699,7 @@
     <div class="slots-row" id="slotsRow"></div>
 
     <div class="bottom-controls">
-      <div class="volume-box glass-pill">
+      <div class="volume-box glass-pill" id="volumeBox">
         <div class="volume-icon">
           <svg viewBox="0 0 20 20" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9.6 4.4L5.8 7.5H3.3A1.3 1.3 0 0 0 2 8.8V11.2A1.3 1.3 0 0 0 3.3 12.5H5.8L9.6 15.6A.75.75 0 0 0 10.85 15V5A.75.75 0 0 0 9.6 4.4Z"></path>
@@ -659,7 +707,10 @@
             <path d="M15.8 5.2A6.6 6.6 0 0 1 15.8 14.8"></path>
           </svg>
         </div>
-        <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.05" value="1.0" aria-label="Volume">
+        <div class="volume-slider-wrap">
+          <span class="volume-unity-mark" aria-hidden="true"></span>
+          <input type="range" class="volume-slider" id="volumeSlider" min="0" max="3" step="0.05" value="1.0" aria-label="Volume">
+        </div>
       </div>
 
       <!-- 新規録音（次の音を追加） -->
@@ -716,6 +767,7 @@
     let audioContext = null;
     let sourceNode = null;
     let gainNode = null;
+    let limiterNode = null;
     let wakeLock = null;
 
     const statusPill = document.getElementById('statusPill');
@@ -726,6 +778,7 @@
     const mainIcon = document.getElementById('mainIcon');
     const progressBar = document.getElementById('progressBar');
     const slotsRow = document.getElementById('slotsRow');
+    const volumeBox = document.getElementById('volumeBox');
     const volumeSlider = document.getElementById('volumeSlider');
     const newRecButton = document.getElementById('newRecButton');
     const trashButton = document.getElementById('trashButton');
@@ -812,6 +865,8 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!audioContext || audioContext.state === 'closed') {
           audioContext = new AudioCtx();
+          gainNode = null;
+          limiterNode = null;
         }
         if (audioContext.state === 'suspended') {
           audioContext.resume();
@@ -819,7 +874,16 @@
         if (!gainNode) {
           gainNode = audioContext.createGain();
           gainNode.gain.value = parseFloat(volumeSlider.value);
-          gainNode.connect(audioContext.destination);
+
+          limiterNode = audioContext.createDynamicsCompressor();
+          limiterNode.threshold.value = -2;
+          limiterNode.knee.value = 6;
+          limiterNode.ratio.value = 12;
+          limiterNode.attack.value = 0.003;
+          limiterNode.release.value = 0.08;
+
+          gainNode.connect(limiterNode);
+          limiterNode.connect(audioContext.destination);
         }
       } catch (e) {
         console.warn('AudioContext初期化エラー:', e);
@@ -836,12 +900,19 @@
       } catch (e) {}
     }
 
+    function updateVolumeUI(vol) {
+      volumeBox.classList.toggle('is-boost', vol > 1.001);
+    }
+
     volumeSlider.addEventListener('input', (e) => {
       const vol = parseFloat(e.target.value);
+      updateVolumeUI(vol);
       if (gainNode && audioContext) {
         gainNode.gain.setValueAtTime(vol, audioContext.currentTime);
       }
     });
+
+    updateVolumeUI(parseFloat(volumeSlider.value));
 
     // 中央の1ボタン：状態に応じて録音／停止／再生／停止を自動判定
     mainButton.addEventListener('click', (e) => {
