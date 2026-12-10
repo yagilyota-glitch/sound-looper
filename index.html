@@ -901,7 +901,7 @@
           audio: {
             echoCancellation: false,
             noiseSuppression: false,
-            autoGainControl: true
+            autoGainControl: false
           }
         });
 
@@ -1041,12 +1041,16 @@
         }
       }
 
-      if (maxPeak > 0.001 && maxPeak < 0.95) {
-        const multiplier = 0.95 / maxPeak;
-        for (let c = 0; c < buffer.numberOfChannels; c++) {
-          const data = buffer.getChannelData(c);
-          for (let i = 0; i < data.length; i++) {
-            data[i] *= multiplier;
+      if (maxPeak > 0.001) {
+        const MAX_GAIN = 2.0;      // 最大ブースト倍率 (+6dB) — 録音の強弱を保つ
+        const TARGET_PEAK = 0.92;  // 音割れ防止の上限ピーク
+        const multiplier = Math.min(MAX_GAIN, TARGET_PEAK / maxPeak);
+        if (Math.abs(multiplier - 1.0) > 0.01) {
+          for (let c = 0; c < buffer.numberOfChannels; c++) {
+            const data = buffer.getChannelData(c);
+            for (let i = 0; i < data.length; i++) {
+              data[i] *= multiplier;
+            }
           }
         }
       }
@@ -1056,7 +1060,16 @@
       const sampleRate = buffer.sampleRate;
       const numChannels = buffer.numberOfChannels;
       const length = buffer.length;
-      const threshold = 0.02;
+
+      let maxPeak = 0;
+      for (let c = 0; c < numChannels; c++) {
+        const data = buffer.getChannelData(c);
+        for (let i = 0; i < length; i++) {
+          const val = Math.abs(data[i]);
+          if (val > maxPeak) maxPeak = val;
+        }
+      }
+      const threshold = Math.max(0.003, Math.min(0.02, maxPeak * 0.08));
 
       let startSample = length;
       let endSample = 0;
