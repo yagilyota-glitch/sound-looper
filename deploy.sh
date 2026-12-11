@@ -11,6 +11,12 @@ curl --ssl-reqd --ftp-create-dirs -u "${DEPLOY_USER}:${DEPLOY_PASS}" \
   -T "$SCRIPT_DIR/index.html" \
   "ftp://${DEPLOY_HOST}${DEPLOY_PATH}index.html"
 
+if [ -f "$SCRIPT_DIR/sw.js" ]; then
+  curl --ssl-reqd --ftp-create-dirs -u "${DEPLOY_USER}:${DEPLOY_PASS}" \
+    -T "$SCRIPT_DIR/sw.js" \
+    "ftp://${DEPLOY_HOST}${DEPLOY_PATH}sw.js"
+fi
+
 if [ -f "$SCRIPT_DIR/qr-code.png" ]; then
   curl --ssl-reqd --ftp-create-dirs -u "${DEPLOY_USER}:${DEPLOY_PASS}" \
     -T "$SCRIPT_DIR/qr-code.png" \

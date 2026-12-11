@@ -817,8 +817,27 @@
       } catch (e) {}
     }
 
+    function trimTapNoise(buffer, ctx = audioContext) {
+      const sampleRate = buffer.sampleRate;
+      const length = buffer.length;
+      if (buffer.duration < 0.5) return buffer;
+
+      const headCut = Math.floor(sampleRate * 0.050);
+      const tailCut = Math.floor(sampleRate * 0.080);
+      const newLength = length - headCut - tailCut;
+      if (newLength < Math.floor(sampleRate * 0.25)) return buffer;
+
+      const numChannels = buffer.numberOfChannels;
+      const out = ctx.createBuffer(numChannels, newLength, sampleRate);
+      for (let c = 0; c < numChannels; c++) {
+        out.getChannelData(c).set(buffer.getChannelData(c).subarray(headCut, length - tailCut));
+      }
+      return out;
+    }
+
     async function decodeAndProcessBuffer(arrayBuffer, ctx) {
-      const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+      let decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+      decoded = trimTapNoise(decoded, ctx);
       normalizeAudio(decoded);
       const processed = trimSilence(decoded, ctx);
       applyMicroFade(processed);
@@ -964,7 +983,11 @@
     async function requestWakeLock() {
       if ('wakeLock' in navigator) {
         try {
+          if (wakeLock && !wakeLock.released) return;
           wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => {
+            wakeLock = null;
+          });
         } catch (e) {}
       }
     }
@@ -974,6 +997,17 @@
         wakeLock.release().then(() => { wakeLock = null; }).catch(() => {});
       }
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (isRecording || isPlaying) {
+          requestWakeLock();
+        }
+        if (isPlaying && audioContext && audioContext.state === 'suspended') {
+          audioContext.resume().catch(() => {});
+        }
+      }
+    });
 
     function setAudioSessionType(type) {
       try {
@@ -1013,10 +1047,33 @@
       }
     }
 
+    const SILENT_WAV_DATA_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+    let silentKeepAliveAudio = null;
+
+    function startSilentKeepAlive() {
+      try {
+        if (!silentKeepAliveAudio) {
+          silentKeepAliveAudio = new Audio(SILENT_WAV_DATA_URI);
+          silentKeepAliveAudio.loop = true;
+          silentKeepAliveAudio.playsInline = true;
+        }
+        silentKeepAliveAudio.play().catch(() => {});
+      } catch (e) {}
+    }
+
+    function stopSilentKeepAlive() {
+      try {
+        if (silentKeepAliveAudio) {
+          silentKeepAliveAudio.pause();
+        }
+      } catch (e) {}
+    }
+
     function resetToSpeakerModeAsync() {
       setAudioSessionType('playback');
       try {
-        const audio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+        const audio = new Audio(SILENT_WAV_DATA_URI);
+        audio.playsInline = true;
         audio.play().then(() => {
           audio.pause();
         }).catch(() => {});
@@ -1088,6 +1145,7 @@
 
     async function startRecording() {
       isRecording = true;
+      stopSilentKeepAlive();
       setAudioSessionType('play-and-record');
       updateUI();
 
@@ -1100,13 +1158,16 @@
           }
         });
 
+        const isAppleSafari = /iPad|iPhone|iPod|Macintosh/i.test(navigator.userAgent) && !/Chrome|Android|CriOS|FxiOS/i.test(navigator.userAgent);
+        const preferredTypes = isAppleSafari
+          ? ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm']
+          : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
         let mimeType = '';
-        if (MediaRecorder.isTypeSupported('audio/mp4')) {
-          mimeType = 'audio/mp4';
-        } else if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-          mimeType = 'audio/webm;codecs=opus';
-        } else if (MediaRecorder.isTypeSupported('audio/webm')) {
-          mimeType = 'audio/webm';
+        for (const type of preferredTypes) {
+          if (MediaRecorder.isTypeSupported(type)) {
+            mimeType = type;
+            break;
+          }
         }
 
         const options = mimeType ? { mimeType } : {};
@@ -1125,13 +1186,14 @@
             currentStream = null;
           }
 
+          await new Promise(r => setTimeout(r, 80));
           resetToSpeakerModeAsync();
 
           const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/mp4' });
           await processRecordedAudio(blob);
         };
 
-        mediaRecorder.start(100);
+        mediaRecorder.start(1000);
         recordStartTime = Date.now();
         updateProgress();
 
@@ -1292,8 +1354,9 @@
 
       const preMargin = Math.floor(sampleRate * 0.010);
       const postMargin = Math.floor(sampleRate * 0.015);
-      const trimStart = Math.max(0, startSample - preMargin);
-      const trimEnd = Math.min(length, endSample + postMargin);
+      const maxTrimSamples = Math.floor(sampleRate * 1.0);
+      const trimStart = Math.min(maxTrimSamples, Math.max(0, startSample - preMargin));
+      const trimEnd = Math.max(length - maxTrimSamples, Math.min(length, endSample + postMargin));
       const trimmedLength = trimEnd - trimStart;
 
       if (trimmedLength < Math.floor(sampleRate * 0.15)) {
@@ -1334,6 +1397,8 @@
 
       initAudioContext();
       resetToSpeakerModeAsync();
+      startSilentKeepAlive();
+      requestWakeLock();
 
       if (playTimer) {
         cancelAnimationFrame(playTimer);
@@ -1385,6 +1450,7 @@
       }
       isPlaying = false;
       progressBar.style.strokeDashoffset = CIRCUMFERENCE;
+      stopSilentKeepAlive();
       releaseWakeLock();
       updateUI();
     }
@@ -1436,8 +1502,20 @@
       }
     });
 
+    function checkInAppBrowser() {
+      const ua = navigator.userAgent || '';
+      if (/Line\/|FBAN|FBAV|Instagram|Twitter|MicroMessenger/i.test(ua)) {
+        showModal('アプリ内ブラウザでは録音できない場合があります。メニューから Safari / Chrome で開き直してください。');
+      }
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
     updateUI();
     restoreSlotsFromDB();
+    checkInAppBrowser();
   </script>
 </body>
 </html>
