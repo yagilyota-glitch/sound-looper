@@ -750,6 +750,128 @@
     const MAX_RECORD_SECONDS = 600; // 最長10分
     const MIN_RECORD_SECONDS = 0.35;
     const CIRCUMFERENCE = 2 * Math.PI * 110; // 691.15
+    const DB_NAME = 'otoloop-db';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'slots';
+    const SELECTED_INDEX_KEY = 'otoloop-selected-index';
+
+    function openStorageDB() {
+      return new Promise((resolve) => {
+        try {
+          if (!('indexedDB' in window)) {
+            resolve(null);
+            return;
+          }
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: 'index' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    function saveSelectedIndex(idx) {
+      try {
+        localStorage.setItem(SELECTED_INDEX_KEY, String(idx));
+      } catch (e) {}
+    }
+
+    function loadSelectedIndex() {
+      try {
+        const raw = localStorage.getItem(SELECTED_INDEX_KEY);
+        const parsed = parseInt(raw, 10);
+        if (!Number.isNaN(parsed) && parsed >= 0 && parsed < MAX_SLOTS) {
+          return parsed;
+        }
+      } catch (e) {}
+      return 0;
+    }
+
+    async function syncAllSlotsToDB() {
+      try {
+        const db = await openStorageDB();
+        if (!db) return;
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        for (let i = 0; i < MAX_SLOTS; i++) {
+          if (slots[i] && slots[i].rawArrayBuffer) {
+            store.put({
+              index: i,
+              arrayBuffer: slots[i].rawArrayBuffer,
+              mimeType: slots[i].mimeType || 'audio/mp4',
+              savedAt: slots[i].savedAt || Date.now()
+            });
+          } else {
+            store.delete(i);
+          }
+        }
+        tx.oncomplete = () => db.close();
+        tx.onerror = () => db.close();
+      } catch (e) {}
+    }
+
+    async function decodeAndProcessBuffer(arrayBuffer, ctx) {
+      const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+      normalizeAudio(decoded);
+      const processed = trimSilence(decoded, ctx);
+      applyMicroFade(processed);
+      return processed;
+    }
+
+    async function restoreSlotsFromDB() {
+      try {
+        const db = await openStorageDB();
+        if (!db) return;
+        const records = await new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+          tx.oncomplete = () => db.close();
+        });
+
+        if (!records || records.length === 0) return;
+
+        let decodeCtx = null;
+        try {
+          const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+          if (OfflineCtx) {
+            decodeCtx = new OfflineCtx(1, 1, 44100);
+          }
+        } catch (e) {}
+        if (!decodeCtx) {
+          initAudioContext();
+          decodeCtx = audioContext;
+        }
+        if (!decodeCtx) return;
+
+        for (const rec of records) {
+          if (rec && typeof rec.index === 'number' && rec.index >= 0 && rec.index < MAX_SLOTS && rec.arrayBuffer) {
+            try {
+              const buffer = await decodeAndProcessBuffer(rec.arrayBuffer, decodeCtx);
+              slots[rec.index] = {
+                buffer: buffer,
+                duration: buffer.duration,
+                rawArrayBuffer: rec.arrayBuffer,
+                mimeType: rec.mimeType || 'audio/mp4',
+                savedAt: rec.savedAt || Date.now()
+              };
+            } catch (e) {}
+          }
+        }
+
+        selectedIndex = loadSelectedIndex();
+        updateUI();
+      } catch (e) {}
+    }
 
     let slots = new Array(MAX_SLOTS).fill(null);
     let selectedIndex = 0;
@@ -826,6 +948,7 @@
 
     function selectSlot(index) {
       selectedIndex = index;
+      saveSelectedIndex(selectedIndex);
       const item = slots[selectedIndex];
 
       if (isPlaying) {
@@ -955,6 +1078,7 @@
         stopLoopPlayback();
       }
       slots[selectedIndex] = null;
+      syncAllSlotsToDB();
       updateUI();
     });
 
@@ -1062,11 +1186,7 @@
       try {
         initAudioContext();
         const arrayBuffer = await blob.arrayBuffer();
-        let buffer = await audioContext.decodeAudioData(arrayBuffer);
-
-        normalizeAudio(buffer);
-        buffer = trimSilence(buffer);
-        applyMicroFade(buffer);
+        const buffer = await decodeAndProcessBuffer(arrayBuffer, audioContext);
 
         let targetIndex = selectedIndex;
         if (slots[targetIndex] !== null) {
@@ -1082,9 +1202,14 @@
 
         slots[targetIndex] = {
           buffer: buffer,
-          duration: buffer.duration
+          duration: buffer.duration,
+          rawArrayBuffer: arrayBuffer,
+          mimeType: blob.type || 'audio/mp4',
+          savedAt: Date.now()
         };
         selectedIndex = targetIndex;
+        saveSelectedIndex(selectedIndex);
+        syncAllSlotsToDB();
         recordedSuccessfully = true;
 
       } catch (err) {
@@ -1127,7 +1252,7 @@
       }
     }
 
-    function trimSilence(buffer) {
+    function trimSilence(buffer, ctx = audioContext) {
       const sampleRate = buffer.sampleRate;
       const numChannels = buffer.numberOfChannels;
       const length = buffer.length;
@@ -1175,7 +1300,7 @@
         return buffer;
       }
 
-      const trimmedBuffer = audioContext.createBuffer(numChannels, trimmedLength, sampleRate);
+      const trimmedBuffer = ctx.createBuffer(numChannels, trimmedLength, sampleRate);
       for (let c = 0; c < numChannels; c++) {
         const src = buffer.getChannelData(c);
         const dst = trimmedBuffer.getChannelData(c);
@@ -1312,6 +1437,7 @@
     });
 
     updateUI();
+    restoreSlotsFromDB();
   </script>
 </body>
 </html>
