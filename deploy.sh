@@ -17,6 +17,20 @@ if [ -f "$SCRIPT_DIR/sw.js" ]; then
     "ftp://${DEPLOY_HOST}${DEPLOY_PATH}sw.js"
 fi
 
+if [ -f "$SCRIPT_DIR/manifest.webmanifest" ]; then
+  curl --ssl-reqd --ftp-create-dirs -u "${DEPLOY_USER}:${DEPLOY_PASS}" \
+    -T "$SCRIPT_DIR/manifest.webmanifest" \
+    "ftp://${DEPLOY_HOST}${DEPLOY_PATH}manifest.webmanifest"
+fi
+
+for icon_file in favicon.svg favicon-32x32.png apple-touch-icon.png icon-192.png icon-512.png; do
+  if [ -f "$SCRIPT_DIR/icons/$icon_file" ]; then
+    curl --ssl-reqd --ftp-create-dirs -u "${DEPLOY_USER}:${DEPLOY_PASS}" \
+      -T "$SCRIPT_DIR/icons/$icon_file" \
+      "ftp://${DEPLOY_HOST}${DEPLOY_PATH}icons/$icon_file"
+  fi
+done
+
 if [ -f "$SCRIPT_DIR/qr-code.png" ]; then
   curl --ssl-reqd --ftp-create-dirs -u "${DEPLOY_USER}:${DEPLOY_PASS}" \
     -T "$SCRIPT_DIR/qr-code.png" \

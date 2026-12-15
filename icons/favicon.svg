@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f6f8fb"/>
+      <stop offset="55%" stop-color="#eceff4"/>
+      <stop offset="100%" stop-color="#dfe5ef"/>
+    </linearGradient>
+    <linearGradient id="disc-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f2f5fa"/>
+    </linearGradient>
+    <linearGradient id="green-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#44e55e"/>
+      <stop offset="52%" stop-color="#28cd41"/>
+      <stop offset="100%" stop-color="#1bb233"/>
+    </linearGradient>
+    <linearGradient id="red-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff655b"/>
+      <stop offset="50%" stop-color="#ff3b30"/>
+      <stop offset="100%" stop-color="#dc2319"/>
+    </linearGradient>
+    <linearGradient id="bevel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.06"/>
+    </linearGradient>
+    <filter id="shadow-disc" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#0f172a" flood-opacity="0.10"/>
+    </filter>
+    <filter id="shadow-green" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#199e2e" flood-opacity="0.24"/>
+    </filter>
+    <filter id="shadow-red" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#c91f16" flood-opacity="0.26"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="512" height="512" fill="url(#bg-grad)"/>
+
+  <g filter="url(#shadow-disc)">
+    <circle cx="256" cy="256" r="196" fill="url(#disc-grad)"/>
+    <circle cx="256" cy="256" r="194.5" fill="none" stroke="url(#bevel)" stroke-width="3"/>
+  </g>
+
+  <g filter="url(#shadow-green)" fill="none" stroke="url(#green-grad)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 134.8 171.1 A 148 148 0 0 1 390.1 193.5"/>
+    <path d="M 395.3 164.0 L 390.1 193.5 L 364.1 178.5"/>
+    <g transform="rotate(180 256 256)">
+      <path d="M 134.8 171.1 A 148 148 0 0 1 390.1 193.5"/>
+      <path d="M 395.3 164.0 L 390.1 193.5 L 364.1 178.5"/>
+    </g>
+  </g>
+
+  <g filter="url(#shadow-red)" fill="url(#red-grad)">
+    <rect x="178" y="234" width="20" height="44" rx="10"/>
+    <rect x="212" y="210" width="20" height="92" rx="10"/>
+    <rect x="246" y="188" width="20" height="136" rx="10"/>
+    <rect x="280" y="210" width="20" height="92" rx="10"/>
+    <rect x="314" y="234" width="20" height="44" rx="10"/>
+  </g>
+</svg>
