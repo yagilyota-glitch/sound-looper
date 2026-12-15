@@ -768,6 +768,7 @@
     const DB_VERSION = 1;
     const STORE_NAME = 'slots';
     const SELECTED_INDEX_KEY = 'otoloop-selected-index';
+    const DATA_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7日間で端末内一時データを自動削除
 
     function openStorageDB() {
       return new Promise((resolve) => {
@@ -831,29 +832,21 @@
       } catch (e) {}
     }
 
-    function trimTapNoise(buffer, ctx = audioContext) {
-      const sampleRate = buffer.sampleRate;
-      const length = buffer.length;
-      if (buffer.duration < 0.5) return buffer;
-
-      const headCut = Math.floor(sampleRate * 0.050);
-      const tailCut = Math.floor(sampleRate * 0.080);
-      const newLength = length - headCut - tailCut;
-      if (newLength < Math.floor(sampleRate * 0.25)) return buffer;
-
-      const numChannels = buffer.numberOfChannels;
-      const out = ctx.createBuffer(numChannels, newLength, sampleRate);
-      for (let c = 0; c < numChannels; c++) {
-        out.getChannelData(c).set(buffer.getChannelData(c).subarray(headCut, length - tailCut));
-      }
-      return out;
-    }
-
     async function decodeAndProcessBuffer(arrayBuffer, ctx) {
-      let decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
-      decoded = trimTapNoise(decoded, ctx);
-      normalizeAudio(decoded);
-      const processed = trimSilence(decoded, ctx);
+      const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+      let headCut = 0;
+      let tailCut = 0;
+      if (decoded.duration >= 0.5) {
+        headCut = Math.floor(decoded.sampleRate * 0.050);
+        tailCut = Math.floor(decoded.sampleRate * 0.080);
+        if (decoded.length - headCut - tailCut < Math.floor(decoded.sampleRate * 0.25)) {
+          headCut = 0;
+          tailCut = 0;
+        }
+      }
+      const rangeEnd = decoded.length - tailCut;
+      normalizeAudio(decoded, headCut, rangeEnd);
+      const processed = trimSilence(decoded, ctx, headCut, rangeEnd);
       applyMicroFade(processed);
       return processed;
     }
@@ -886,19 +879,30 @@
         }
         if (!decodeCtx) return;
 
+        let hasExpired = false;
+        const now = Date.now();
         for (const rec of records) {
-          if (rec && typeof rec.index === 'number' && rec.index >= 0 && rec.index < MAX_SLOTS && rec.arrayBuffer) {
-            try {
-              const buffer = await decodeAndProcessBuffer(rec.arrayBuffer, decodeCtx);
-              slots[rec.index] = {
-                buffer: buffer,
-                duration: buffer.duration,
-                rawArrayBuffer: rec.arrayBuffer,
-                mimeType: rec.mimeType || 'audio/mp4',
-                savedAt: rec.savedAt || Date.now()
-              };
-            } catch (e) {}
+          if (!rec || typeof rec.index !== 'number' || rec.index < 0 || rec.index >= MAX_SLOTS || !rec.arrayBuffer) {
+            continue;
           }
+          if (!rec.savedAt || (now - rec.savedAt > DATA_TTL_MS)) {
+            hasExpired = true;
+            continue;
+          }
+          try {
+            const buffer = await decodeAndProcessBuffer(rec.arrayBuffer, decodeCtx);
+            slots[rec.index] = {
+              buffer: buffer,
+              duration: buffer.duration,
+              rawArrayBuffer: rec.arrayBuffer,
+              mimeType: rec.mimeType || 'audio/mp4',
+              savedAt: rec.savedAt
+            };
+          } catch (e) {}
+        }
+
+        if (hasExpired) {
+          syncAllSlotsToDB();
         }
 
         selectedIndex = loadSelectedIndex();
@@ -910,6 +914,7 @@
     let selectedIndex = 0;
 
     let isRecording = false;
+    let isProcessing = false;
     let isPlaying = false;
     let recordStartTime = 0;
     let recordTimer = null;
@@ -966,12 +971,12 @@
           btn.classList.add('selected');
           if (isPlaying) btn.classList.add('playing-slot');
         }
-        btn.disabled = isRecording;
+        btn.disabled = isRecording || isProcessing;
         btn.innerHTML = `<span class="slot-num">${i + 1}</span><span class="slot-dot"></span>`;
 
         btn.addEventListener('click', (e) => {
           e.preventDefault();
-          if (isRecording) return;
+          if (isRecording || isProcessing) return;
           selectSlot(i);
         });
 
@@ -1083,6 +1088,22 @@
       } catch (e) {}
     }
 
+    function primeAudioForUserGesture() {
+      initAudioContext();
+      try {
+        if (!silentKeepAliveAudio) {
+          silentKeepAliveAudio = new Audio(SILENT_WAV_DATA_URI);
+          silentKeepAliveAudio.loop = true;
+          silentKeepAliveAudio.playsInline = true;
+        }
+        if (silentKeepAliveAudio.paused && !isRecording && !isPlaying) {
+          silentKeepAliveAudio.play().then(() => {
+            if (!isPlaying) silentKeepAliveAudio.pause();
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+
     function resetToSpeakerModeAsync() {
       setAudioSessionType('playback');
       try {
@@ -1111,7 +1132,8 @@
     // 中央の1ボタン：状態に応じて録音／停止／再生／停止を自動判定
     mainButton.addEventListener('click', (e) => {
       e.preventDefault();
-      initAudioContext();
+      if (isProcessing) return;
+      primeAudioForUserGesture();
       requestWakeLock();
 
       if (isRecording) {
@@ -1130,9 +1152,9 @@
     // 新規録音サブボタン（既存音があっても次の空きスロットへ新規録音を開始）
     newRecButton.addEventListener('click', (e) => {
       e.preventDefault();
-      if (isRecording) return;
+      if (isRecording || isProcessing) return;
 
-      initAudioContext();
+      primeAudioForUserGesture();
       requestWakeLock();
 
       if (isPlaying) {
@@ -1143,7 +1165,7 @@
 
     trashButton.addEventListener('click', (e) => {
       e.preventDefault();
-      if (isRecording || !slots[selectedIndex]) return;
+      if (isRecording || isProcessing || !slots[selectedIndex]) return;
 
       if (isPlaying) {
         stopLoopPlayback();
@@ -1185,7 +1207,11 @@
         }
 
         const options = mimeType ? { mimeType } : {};
-        mediaRecorder = new MediaRecorder(currentStream, options);
+        try {
+          mediaRecorder = new MediaRecorder(currentStream, options);
+        } catch (err) {
+          mediaRecorder = new MediaRecorder(currentStream);
+        }
         recordedChunks = [];
 
         mediaRecorder.ondataavailable = (e) => {
@@ -1250,9 +1276,12 @@
         recordTimer = null;
       }
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        isProcessing = true;
+        updateUI();
         mediaRecorder.stop();
       } else {
         isRecording = false;
+        isProcessing = false;
         updateUI();
       }
     }
@@ -1293,6 +1322,7 @@
         showModal('録音できませんでした。もう一度お試しください。');
       } finally {
         isRecording = false;
+        isProcessing = false;
         progressBar.style.strokeDashoffset = CIRCUMFERENCE;
         if (recordedSuccessfully) {
           // 録音終了後、即座にループ再生を開始
@@ -1303,11 +1333,13 @@
       }
     }
 
-    function normalizeAudio(buffer) {
+    function normalizeAudio(buffer, rangeStart = 0, rangeEnd = buffer.length) {
       let maxPeak = 0;
+      const start = Math.max(0, rangeStart);
+      const end = Math.min(buffer.length, rangeEnd);
       for (let c = 0; c < buffer.numberOfChannels; c++) {
         const data = buffer.getChannelData(c);
-        for (let i = 0; i < data.length; i++) {
+        for (let i = start; i < end; i++) {
           const val = Math.abs(data[i]);
           if (val > maxPeak) maxPeak = val;
         }
@@ -1320,7 +1352,7 @@
         if (Math.abs(multiplier - 1.0) > 0.01) {
           for (let c = 0; c < buffer.numberOfChannels; c++) {
             const data = buffer.getChannelData(c);
-            for (let i = 0; i < data.length; i++) {
+            for (let i = start; i < end; i++) {
               data[i] *= multiplier;
             }
           }
@@ -1328,33 +1360,34 @@
       }
     }
 
-    function trimSilence(buffer, ctx = audioContext) {
+    function trimSilence(buffer, ctx = audioContext, rangeStart = 0, rangeEnd = buffer.length) {
       const sampleRate = buffer.sampleRate;
       const numChannels = buffer.numberOfChannels;
-      const length = buffer.length;
+      const startBound = Math.max(0, rangeStart);
+      const endBound = Math.min(buffer.length, rangeEnd);
 
       let maxPeak = 0;
       for (let c = 0; c < numChannels; c++) {
         const data = buffer.getChannelData(c);
-        for (let i = 0; i < length; i++) {
+        for (let i = startBound; i < endBound; i++) {
           const val = Math.abs(data[i]);
           if (val > maxPeak) maxPeak = val;
         }
       }
       const threshold = Math.max(0.003, Math.min(0.02, maxPeak * 0.08));
 
-      let startSample = length;
-      let endSample = 0;
+      let startSample = endBound;
+      let endSample = startBound;
 
       for (let c = 0; c < numChannels; c++) {
         const data = buffer.getChannelData(c);
-        for (let i = 0; i < length; i++) {
+        for (let i = startBound; i < endBound; i++) {
           if (Math.abs(data[i]) >= threshold) {
             if (i < startSample) startSample = i;
             break;
           }
         }
-        for (let i = length - 1; i >= 0; i--) {
+        for (let i = endBound - 1; i >= startBound; i--) {
           if (Math.abs(data[i]) >= threshold) {
             if (i > endSample) endSample = i;
             break;
@@ -1362,18 +1395,26 @@
         }
       }
 
-      if (startSample >= endSample) {
-        return buffer;
+      let trimStart = startBound;
+      let trimEnd = endBound;
+
+      if (startSample < endSample) {
+        const preMargin = Math.floor(sampleRate * 0.010);
+        const postMargin = Math.floor(sampleRate * 0.015);
+        const maxTrimSamples = Math.floor(sampleRate * 1.0);
+        const candidateStart = Math.min(startBound + maxTrimSamples, Math.max(startBound, startSample - preMargin));
+        const candidateEnd = Math.max(endBound - maxTrimSamples, Math.min(endBound, endSample + postMargin));
+        if (candidateEnd - candidateStart >= Math.floor(sampleRate * 0.15)) {
+          trimStart = candidateStart;
+          trimEnd = candidateEnd;
+        }
       }
 
-      const preMargin = Math.floor(sampleRate * 0.010);
-      const postMargin = Math.floor(sampleRate * 0.015);
-      const maxTrimSamples = Math.floor(sampleRate * 1.0);
-      const trimStart = Math.min(maxTrimSamples, Math.max(0, startSample - preMargin));
-      const trimEnd = Math.max(length - maxTrimSamples, Math.min(length, endSample + postMargin));
       const trimmedLength = trimEnd - trimStart;
-
-      if (trimmedLength < Math.floor(sampleRate * 0.15)) {
+      if (trimStart === 0 && trimEnd === buffer.length) {
+        return buffer;
+      }
+      if (trimmedLength <= 0) {
         return buffer;
       }
 
@@ -1410,6 +1451,9 @@
       if (!item) return;
 
       initAudioContext();
+      if (audioContext && audioContext.state === 'suspended') {
+        audioContext.resume().catch(() => {});
+      }
       resetToSpeakerModeAsync();
       startSilentKeepAlive();
       requestWakeLock();
@@ -1493,8 +1537,10 @@
         mainIcon.innerHTML = SVG_PATHS.play;
       }
 
-      newRecButton.disabled = isRecording;
-      trashButton.disabled = isRecording || !currentItem;
+      mainButton.disabled = isProcessing;
+      mainButton.style.opacity = isProcessing ? '0.6' : '';
+      newRecButton.disabled = isRecording || isProcessing;
+      trashButton.disabled = isRecording || isProcessing || !currentItem;
 
       if (!isRecording && !isPlaying) {
         timerReadout.textContent = currentItem ? formatTime(currentItem.duration) : '0.0s';
