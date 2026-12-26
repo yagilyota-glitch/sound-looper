@@ -33,8 +33,6 @@
   <!-- オレンジの270度ループプログレスリング -->
   <g filter="url(#orange-shadow)">
     <path d="M 256 98 A 158 158 0 1 1 98 256" fill="none" stroke="url(#orange)" stroke-width="28" stroke-linecap="round"/>
-    <!-- 空白区間の精密ドット -->
-    <circle cx="144.3" cy="144.3" r="10" fill="#ff6900" opacity="0.34"/>
     <!-- 中央の録音・ループコア -->
     <circle cx="256" cy="256" r="58" fill="url(#orange)"/>
   </g>
