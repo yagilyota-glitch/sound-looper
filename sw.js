@@ -1,4 +1,4 @@
-const CACHE_NAME = 'otoloop-cache-v2';
+const CACHE_NAME = 'otoloop-cache-v3';
 const PRECACHE_URLS = ['./', './index.html', './manifest.webmanifest', './icons/favicon.svg'];
 
 self.addEventListener('install', (event) => {
